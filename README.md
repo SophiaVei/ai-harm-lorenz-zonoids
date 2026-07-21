@@ -21,6 +21,7 @@ The full MIT export and incident-level long table are intentionally not committe
 - `MIT/generate_mit_lorenz_figures.py`: creates publication figures for the MIT Lorenz-type curves.
 - `MIT/results/`: aggregate MIT frequency tables, AIH scores, and curve points used by the app.
 - `figures/`: generated PDF/PNG figures.
+- `runtime.txt`: pins Streamlit Cloud to Python 3.11 for stable binary wheels.
 
 ## Run the Streamlit app
 
