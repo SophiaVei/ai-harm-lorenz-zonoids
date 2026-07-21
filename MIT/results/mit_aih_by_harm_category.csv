@@ -1,0 +1,31 @@
+pathway,harm_category,total_annotations,AIH
+Direct,Malicious Content,1498,0.35881174899866486
+Direct,Civil Rights,1498,0.31619937694704037
+Direct,Privacy,1498,0.3111927013796172
+Direct,Financial,1498,0.3062972852692479
+Direct,Differential Treatment,1498,0.304739652870494
+Direct,Democracy,1498,0.27403204272363146
+Direct,Physical,1498,0.27303070761014686
+Direct,Property,1498,0.2594570538495772
+Direct,Infrastructure,1498,0.2514463729417
+Direct,Environmental,1498,0.24988874054294616
+Indirect,Malicious Content,1498,0.298064085447263
+Indirect,Civil Rights,1498,0.2970627503337783
+Indirect,Differential Treatment,1498,0.2897196261682242
+Indirect,Privacy,1498,0.2850467289719626
+Indirect,Financial,1498,0.2760347129506007
+Indirect,Democracy,1498,0.27581219403649304
+Indirect,Physical,1498,0.26090342679127726
+Indirect,Property,1498,0.2535603026257231
+Indirect,Infrastructure,1498,0.25044503782821537
+Indirect,Environmental,1498,0.2498887405429461
+Inferred,Financial,1498,0.36782376502002667
+Inferred,Malicious Content,1498,0.35881174899866486
+Inferred,Civil Rights,1498,0.35825545171339557
+Inferred,Privacy,1498,0.3504672897196261
+Inferred,Differential Treatment,1498,0.3253226524254562
+Inferred,Democracy,1498,0.2998442367601246
+Inferred,Physical,1498,0.2769247886070315
+Inferred,Property,1498,0.2624610591900311
+Inferred,Infrastructure,1498,0.2524477080551847
+Inferred,Environmental,1498,0.2501112594570538

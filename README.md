@@ -1,0 +1,39 @@
+# MIT Zonoid / AIH Pre-analysis
+
+Standalone MIT AI Incident Tracker analysis repository.
+
+This repo contains only the MIT Streamlit app and aggregate outputs for the ordinal AIH pre-analysis that precedes the later multidimensional Lorenz zonoid calculation. It does not include AIAAIC analysis pages, sensitivity tabs, unrelated notebooks, or raw incident-level data in the visible app or committed files.
+
+## Data visibility
+
+The Streamlit app shows only aggregate tables used for the AIH calculation:
+
+- `(pathway, harm category, rating, frequency)` frequency tables
+- AIH scores by pathway and harm category
+- ordered Lorenz-curve points: `rating`, `freq`, `p_k`, `F_k`, and `normalized_rank`
+
+The full MIT export and incident-level long table are intentionally not committed to the repository. To regenerate the analysis, place the MIT export locally as `MIT/input.csv` and run the analysis script. This local input file is ignored by Git.
+
+## Contents
+
+- `app.py`: Streamlit dashboard for the MIT ordinal AIH results.
+- `MIT/analyze_mit_ai_incidents.py`: preprocesses a local MIT export and computes ordinal AIH by harm category and pathway.
+- `MIT/generate_mit_lorenz_figures.py`: creates publication figures for the MIT Lorenz-type curves.
+- `MIT/results/`: aggregate MIT frequency tables, AIH scores, and curve points used by the app.
+- `figures/`: generated PDF/PNG figures.
+
+## Run the Streamlit app
+
+```powershell
+py -m pip install -r requirements.txt
+py -m streamlit run app.py
+```
+
+## Regenerate analysis outputs
+
+```powershell
+py MIT\analyze_mit_ai_incidents.py --input MIT\input.csv
+py MIT\generate_mit_lorenz_figures.py
+```
+
+The AIH calculation treats MIT severity ratings as ordinal levels from 0 to 5. It aggregates `(pathway, harm category, rating, frequency)`, computes cumulative frequency shares and normalized severity-rank points, and calculates AIH as the area under the ordered Lorenz-type curve.

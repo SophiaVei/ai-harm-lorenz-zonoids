@@ -1,0 +1,5 @@
+,value
+incident_rows,1498
+long_severity_rows,44940
+rating_levels,"[0, 1, 2, 3, 4, 5]"
+output_dir,MIT/results

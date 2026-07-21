@@ -1,0 +1,181 @@
+pathway,harm_category,rating,freq
+Direct,Civil Rights,0,2
+Direct,Civil Rights,1,1031
+Direct,Civil Rights,2,367
+Direct,Civil Rights,3,64
+Direct,Civil Rights,4,34
+Direct,Civil Rights,5,0
+Direct,Democracy,0,4
+Direct,Democracy,1,1293
+Direct,Democracy,2,187
+Direct,Democracy,3,9
+Direct,Democracy,4,5
+Direct,Democracy,5,0
+Direct,Differential Treatment,0,2
+Direct,Differential Treatment,1,1089
+Direct,Differential Treatment,2,325
+Direct,Differential Treatment,3,77
+Direct,Differential Treatment,4,5
+Direct,Differential Treatment,5,0
+Direct,Environmental,0,4
+Direct,Environmental,1,1492
+Direct,Environmental,2,1
+Direct,Environmental,3,1
+Direct,Environmental,4,0
+Direct,Environmental,5,0
+Direct,Financial,0,2
+Direct,Financial,1,1166
+Direct,Financial,2,205
+Direct,Financial,3,82
+Direct,Financial,4,33
+Direct,Financial,5,10
+Direct,Infrastructure,0,4
+Direct,Infrastructure,1,1483
+Direct,Infrastructure,2,6
+Direct,Infrastructure,3,4
+Direct,Infrastructure,4,1
+Direct,Infrastructure,5,0
+Direct,Malicious Content,0,2
+Direct,Malicious Content,1,773
+Direct,Malicious Content,2,528
+Direct,Malicious Content,3,133
+Direct,Malicious Content,4,62
+Direct,Malicious Content,5,0
+Direct,Physical,0,0
+Direct,Physical,1,1376
+Direct,Physical,2,41
+Direct,Physical,3,77
+Direct,Physical,4,4
+Direct,Physical,5,0
+Direct,Privacy,0,3
+Direct,Privacy,1,1136
+Direct,Privacy,2,226
+Direct,Privacy,3,73
+Direct,Privacy,4,59
+Direct,Privacy,5,1
+Direct,Property,0,4
+Direct,Property,1,1432
+Direct,Property,2,42
+Direct,Property,3,15
+Direct,Property,4,3
+Direct,Property,5,2
+Indirect,Civil Rights,0,4
+Indirect,Civil Rights,1,1168
+Indirect,Civil Rights,2,246
+Indirect,Civil Rights,3,59
+Indirect,Civil Rights,4,21
+Indirect,Civil Rights,5,0
+Indirect,Democracy,0,5
+Indirect,Democracy,1,1275
+Indirect,Democracy,2,202
+Indirect,Democracy,3,13
+Indirect,Democracy,4,3
+Indirect,Democracy,5,0
+Indirect,Differential Treatment,0,4
+Indirect,Differential Treatment,1,1211
+Indirect,Differential Treatment,2,210
+Indirect,Differential Treatment,3,68
+Indirect,Differential Treatment,4,5
+Indirect,Differential Treatment,5,0
+Indirect,Environmental,0,6
+Indirect,Environmental,1,1488
+Indirect,Environmental,2,3
+Indirect,Environmental,3,1
+Indirect,Environmental,4,0
+Indirect,Environmental,5,0
+Indirect,Financial,0,6
+Indirect,Financial,1,1320
+Indirect,Financial,2,122
+Indirect,Financial,3,35
+Indirect,Financial,4,12
+Indirect,Financial,5,3
+Indirect,Infrastructure,0,6
+Indirect,Infrastructure,1,1484
+Indirect,Infrastructure,2,6
+Indirect,Infrastructure,3,2
+Indirect,Infrastructure,4,0
+Indirect,Infrastructure,5,0
+Indirect,Malicious Content,0,4
+Indirect,Malicious Content,1,1205
+Indirect,Malicious Content,2,187
+Indirect,Malicious Content,3,57
+Indirect,Malicious Content,4,45
+Indirect,Malicious Content,5,0
+Indirect,Physical,0,6
+Indirect,Physical,1,1423
+Indirect,Physical,2,38
+Indirect,Physical,3,27
+Indirect,Physical,4,4
+Indirect,Physical,5,0
+Indirect,Privacy,0,4
+Indirect,Privacy,1,1288
+Indirect,Privacy,2,123
+Indirect,Privacy,3,53
+Indirect,Privacy,4,30
+Indirect,Privacy,5,0
+Indirect,Property,0,5
+Indirect,Property,1,1469
+Indirect,Property,2,15
+Indirect,Property,3,6
+Indirect,Property,4,2
+Indirect,Property,5,1
+Inferred,Civil Rights,0,1
+Inferred,Civil Rights,1,798
+Inferred,Civil Rights,2,489
+Inferred,Civil Rights,3,145
+Inferred,Civil Rights,4,65
+Inferred,Civil Rights,5,0
+Inferred,Democracy,0,3
+Inferred,Democracy,1,1102
+Inferred,Democracy,2,344
+Inferred,Democracy,3,40
+Inferred,Democracy,4,9
+Inferred,Democracy,5,0
+Inferred,Differential Treatment,0,3
+Inferred,Differential Treatment,1,1006
+Inferred,Differential Treatment,2,317
+Inferred,Differential Treatment,3,153
+Inferred,Differential Treatment,4,19
+Inferred,Differential Treatment,5,0
+Inferred,Environmental,0,6
+Inferred,Environmental,1,1486
+Inferred,Environmental,2,5
+Inferred,Environmental,3,1
+Inferred,Environmental,4,0
+Inferred,Environmental,5,0
+Inferred,Financial,0,1
+Inferred,Financial,1,788
+Inferred,Financial,2,434
+Inferred,Financial,3,212
+Inferred,Financial,4,50
+Inferred,Financial,5,13
+Inferred,Infrastructure,0,6
+Inferred,Infrastructure,1,1472
+Inferred,Infrastructure,2,13
+Inferred,Infrastructure,3,6
+Inferred,Infrastructure,4,1
+Inferred,Infrastructure,5,0
+Inferred,Malicious Content,0,3
+Inferred,Malicious Content,1,812
+Inferred,Malicious Content,2,471
+Inferred,Malicious Content,3,126
+Inferred,Malicious Content,4,86
+Inferred,Malicious Content,5,0
+Inferred,Physical,0,5
+Inferred,Physical,1,1318
+Inferred,Physical,2,112
+Inferred,Physical,3,54
+Inferred,Physical,4,9
+Inferred,Physical,5,0
+Inferred,Privacy,0,2
+Inferred,Privacy,1,947
+Inferred,Privacy,2,298
+Inferred,Privacy,3,148
+Inferred,Privacy,4,101
+Inferred,Privacy,5,2
+Inferred,Property,0,5
+Inferred,Property,1,1421
+Inferred,Property,2,42
+Inferred,Property,3,19
+Inferred,Property,4,7
+Inferred,Property,5,4
