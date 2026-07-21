@@ -21,7 +21,7 @@ The full MIT export and incident-level long table are intentionally not committe
 - `MIT/generate_mit_lorenz_figures.py`: creates publication figures for the MIT Lorenz-type curves.
 - `MIT/results/`: aggregate MIT frequency tables, AIH scores, and curve points used by the app.
 - `figures/`: generated PDF/PNG figures.
-- `runtime.txt`: pins Streamlit Cloud to Python 3.11 for stable binary wheels.
+- `requirements.txt`: minimal Streamlit Cloud runtime dependencies.
 
 ## Run the Streamlit app
 
@@ -32,9 +32,16 @@ py -m streamlit run app.py
 
 ## Regenerate analysis outputs
 
+For local regeneration, install `matplotlib` as well because the figure-generation script uses it:
+
 ```powershell
+py -m pip install matplotlib
 py MIT\analyze_mit_ai_incidents.py --input MIT\input.csv
 py MIT\generate_mit_lorenz_figures.py
 ```
 
 The AIH calculation treats MIT severity ratings as ordinal levels from 0 to 5. It aggregates `(pathway, harm category, rating, frequency)`, computes cumulative frequency shares and normalized severity-rank points, and calculates AIH as the area under the ordered Lorenz-type curve.
+
+## Streamlit Cloud note
+
+Streamlit Community Cloud chooses the Python version from the app's Advanced settings, not from `runtime.txt`. If dependency installation still selects Python 3.14 and fails, delete/redeploy the app or open Manage app -> Settings and select Python 3.11 or 3.12 in Advanced settings.
