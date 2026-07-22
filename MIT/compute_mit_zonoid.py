@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
-"""Compute and plot the 3-pathway empirical Lorenz zonoid for MIT AIH.
+"""Compute 3-pathway empirical Lorenz zonoids for MIT severity levels.
 
-Following the empirical Lorenz zonoid construction in the ComputeZonoid paper,
-we treat each harm category as one observation with three coordinates:
-Direct AIH, Indirect AIH, and Inferred AIH. For every subset G of harm
-categories, the zonoid point is
+The empirical Lorenz zonoid construction uses n observations in p dimensions and
+forms all 2^n subset points. For the MIT ordinal analysis, p=3 corresponds to
+the Direct, Indirect, and Inferred pathways. The observations are the ordered
+severity levels 1--5, not the ten harm categories. Thus each harm category has
+n=5 observations and 2^5=32 zonoid subset points.
 
-    (|G|/n, sum_G Direct / sum_all Direct,
-            sum_G Indirect / sum_all Indirect,
-            sum_G Inferred / sum_all Inferred).
+For each harm category h and severity level k, we use
 
-For p=3, the full zonoid lives in R^4. The script saves all 4D points and
-creates 3D/projection plots for visualization.
+    x_k = (freq_{Direct,h,k}, freq_{Indirect,h,k}, freq_{Inferred,h,k}).
+
+The script also computes an aggregate zonoid after summing frequencies across
+all harm categories at each severity level.
 """
 
 from __future__ import annotations
@@ -22,81 +23,112 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from matplotlib.collections import LineCollection
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
-from scipy.spatial import ConvexHull
+from scipy.spatial import ConvexHull, QhullError
 
 
 RESULTS_DIR = Path(__file__).resolve().parent / "results"
 PLOTS_DIR = RESULTS_DIR / "plots"
 PATHWAYS = ["Direct", "Indirect", "Inferred"]
+SEVERITY_LEVELS = [1, 2, 3, 4, 5]
+SHARE_COLUMNS = ["direct_share", "indirect_share", "inferred_share"]
 
 
-def load_pathway_matrix() -> pd.DataFrame:
-    metrics = pd.read_csv(RESULTS_DIR / "mit_aih_by_harm_category.csv")
-    matrix = metrics.pivot(index="harm_category", columns="pathway", values="AIH")
-    matrix = matrix[PATHWAYS]
-    return matrix.sort_values("Direct", ascending=False)
+def load_frequency_table() -> pd.DataFrame:
+    freq = pd.read_csv(RESULTS_DIR / "mit_harm_category_rating_frequencies.csv")
+    freq = freq[freq["rating"].isin(SEVERITY_LEVELS)].copy()
+    return freq
 
 
-def compute_zonoid_points(matrix: pd.DataFrame) -> pd.DataFrame:
+def make_matrix(freq: pd.DataFrame, harm_category: str | None = None) -> pd.DataFrame:
+    data = freq if harm_category is None else freq[freq["harm_category"] == harm_category]
+    grouped = (
+        data.groupby(["rating", "pathway"], as_index=False)["freq"]
+        .sum()
+        .pivot(index="rating", columns="pathway", values="freq")
+        .reindex(SEVERITY_LEVELS, fill_value=0)
+        .fillna(0)
+    )
+    return grouped[PATHWAYS].astype(float)
+
+
+def compute_zonoid_points(matrix: pd.DataFrame, label: str) -> pd.DataFrame:
     values = matrix.to_numpy(dtype=float)
-    categories = matrix.index.to_list()
-    n = len(categories)
+    n = len(matrix)
     totals = values.sum(axis=0)
+    if np.any(totals <= 0):
+        raise ValueError(f"Cannot compute zonoid for {label}: one pathway has zero total frequency.")
 
     rows = []
-    for k in range(n + 1):
-        for subset in combinations(range(n), k):
-            if k == 0:
+    ratings = matrix.index.to_list()
+    for subset_size in range(n + 1):
+        for subset in combinations(range(n), subset_size):
+            if subset_size == 0:
                 shares = np.zeros(len(PATHWAYS))
             else:
                 shares = values[list(subset)].sum(axis=0) / totals
             rows.append(
                 {
-                    "subset_size": k,
-                    "population_share": k / n,
+                    "zonoid_label": label,
+                    "subset_size": subset_size,
+                    "population_share": subset_size / n,
                     "direct_share": shares[0],
                     "indirect_share": shares[1],
                     "inferred_share": shares[2],
-                    "harm_categories": "; ".join(categories[i] for i in subset),
+                    "severity_levels": "; ".join(str(ratings[i]) for i in subset),
                 }
             )
     return pd.DataFrame(rows)
 
 
-def save_hull_vertices(points: pd.DataFrame) -> None:
-    coords_4d = points[["population_share", "direct_share", "indirect_share", "inferred_share"]].to_numpy()
-    hull_4d = ConvexHull(coords_4d)
-    vertices = points.iloc[np.sort(hull_4d.vertices)].copy()
-    vertices.to_csv(PLOTS_DIR / "mit_zonoid_hull_vertices_4d.csv", index=False)
+def convex_hull_summary(points: pd.DataFrame) -> dict[str, float | int | str]:
+    coords_4d = points[["population_share", *SHARE_COLUMNS]].to_numpy()
+    summary: dict[str, float | int | str] = {
+        "n_severity_levels": len(SEVERITY_LEVELS),
+        "n_zonoid_points": len(points),
+    }
+    try:
+        hull_4d = ConvexHull(coords_4d)
+    except QhullError as exc:
+        summary.update(
+            {
+                "n_4d_hull_vertices": np.nan,
+                "n_4d_hull_facets": np.nan,
+                "4d_hull_volume": np.nan,
+                "hull_status": f"not full-dimensional: {str(exc).splitlines()[0]}",
+            }
+        )
+    else:
+        summary.update(
+            {
+                "n_4d_hull_vertices": int(len(hull_4d.vertices)),
+                "n_4d_hull_facets": int(len(hull_4d.simplices)),
+                "4d_hull_volume": float(hull_4d.volume),
+                "hull_status": "ok",
+            }
+        )
+    return summary
 
-    pd.Series(
-        {
-            "n_harm_categories": int(points["subset_size"].max()),
-            "n_zonoid_points": len(points),
-            "n_4d_hull_vertices": len(hull_4d.vertices),
-            "n_4d_hull_facets": len(hull_4d.simplices),
-            "4d_hull_volume": float(hull_4d.volume),
-        }
-    ).to_csv(PLOTS_DIR / "mit_zonoid_summary.csv", header=["value"])
 
-
-def plot_3d_pathway_projection(points: pd.DataFrame, matrix: pd.DataFrame) -> None:
-    coords = points[["direct_share", "indirect_share", "inferred_share"]].to_numpy()
-    hull = ConvexHull(coords)
+def plot_3d_pathway_projection(points: pd.DataFrame, output_prefix: str, title: str) -> None:
+    coords = points[SHARE_COLUMNS].to_numpy()
 
     fig = plt.figure(figsize=(11.5, 9.0))
     ax = fig.add_subplot(111, projection="3d")
 
-    poly = Poly3DCollection(
-        [coords[simplex] for simplex in hull.simplices],
-        alpha=0.16,
-        facecolor="#4C78A8",
-        edgecolor="#1F2937",
-        linewidth=0.35,
-    )
-    ax.add_collection3d(poly)
+    try:
+        hull = ConvexHull(coords)
+    except QhullError:
+        hull = None
+    if hull is not None:
+        poly = Poly3DCollection(
+            [coords[simplex] for simplex in hull.simplices],
+            alpha=0.18,
+            facecolor="#4C78A8",
+            edgecolor="#1F2937",
+            linewidth=0.45,
+        )
+        ax.add_collection3d(poly)
 
     scatter = ax.scatter(
         points["direct_share"],
@@ -104,83 +136,117 @@ def plot_3d_pathway_projection(points: pd.DataFrame, matrix: pd.DataFrame) -> No
         points["inferred_share"],
         c=points["population_share"],
         cmap="viridis",
-        s=16,
-        alpha=0.72,
-    )
-
-    singleton_points = points[points["subset_size"] == 1]
-    ax.scatter(
-        singleton_points["direct_share"],
-        singleton_points["indirect_share"],
-        singleton_points["inferred_share"],
-        color="#D62728",
-        s=46,
-        label="Single harm category subsets",
+        s=48,
+        alpha=0.86,
         depthshade=False,
     )
 
-    ax.set_xlabel("Direct AIH Share", fontsize=13, labelpad=10)
-    ax.set_ylabel("Indirect AIH Share", fontsize=13, labelpad=10)
-    ax.set_zlabel("Inferred AIH Share", fontsize=13, labelpad=10)
-    ax.set_title("MIT 3-Pathway Lorenz Zonoid Projection", fontsize=16, fontweight="bold", pad=18)
+    singletons = points[points["subset_size"] == 1]
+    for _, row in singletons.iterrows():
+        ax.text(
+            row["direct_share"],
+            row["indirect_share"],
+            row["inferred_share"],
+            str(row["severity_levels"]),
+            fontsize=10,
+        )
+
+    ax.set_xlabel("Direct Frequency Share", fontsize=13, labelpad=10)
+    ax.set_ylabel("Indirect Frequency Share", fontsize=13, labelpad=10)
+    ax.set_zlabel("Inferred Frequency Share", fontsize=13, labelpad=10)
+    ax.set_title(title, fontsize=16, fontweight="bold", pad=18)
     ax.tick_params(axis="both", labelsize=10)
     ax.view_init(elev=24, azim=42)
 
     cbar = fig.colorbar(scatter, ax=ax, shrink=0.72, pad=0.10)
-    cbar.set_label("Population Share", fontsize=12)
-    ax.legend(frameon=False, loc="upper left", fontsize=11)
+    cbar.set_label("Population Share of Severity Levels", fontsize=12)
 
-    fig.savefig(PLOTS_DIR / "mit_zonoid_3d_pathway_projection.pdf", bbox_inches="tight")
-    fig.savefig(PLOTS_DIR / "mit_zonoid_3d_pathway_projection.png", dpi=300, bbox_inches="tight")
+    fig.savefig(PLOTS_DIR / f"{output_prefix}_3d_pathway_projection.pdf", bbox_inches="tight")
+    fig.savefig(PLOTS_DIR / f"{output_prefix}_3d_pathway_projection.png", dpi=300, bbox_inches="tight")
     plt.close(fig)
 
 
-def plot_pairwise_projections(points: pd.DataFrame) -> None:
+def plot_pairwise_projections(points: pd.DataFrame, output_prefix: str, title: str) -> None:
     plot_specs = [
-        ("population_share", "direct_share", "Population Share", "Direct AIH Share"),
-        ("population_share", "indirect_share", "Population Share", "Indirect AIH Share"),
-        ("population_share", "inferred_share", "Population Share", "Inferred AIH Share"),
-        ("direct_share", "indirect_share", "Direct AIH Share", "Indirect AIH Share"),
-        ("direct_share", "inferred_share", "Direct AIH Share", "Inferred AIH Share"),
-        ("indirect_share", "inferred_share", "Indirect AIH Share", "Inferred AIH Share"),
+        ("population_share", "direct_share", "Population Share", "Direct Frequency Share"),
+        ("population_share", "indirect_share", "Population Share", "Indirect Frequency Share"),
+        ("population_share", "inferred_share", "Population Share", "Inferred Frequency Share"),
+        ("direct_share", "indirect_share", "Direct Frequency Share", "Indirect Frequency Share"),
+        ("direct_share", "inferred_share", "Direct Frequency Share", "Inferred Frequency Share"),
+        ("indirect_share", "inferred_share", "Indirect Frequency Share", "Inferred Frequency Share"),
     ]
 
     fig, axes = plt.subplots(2, 3, figsize=(16, 9.5))
     for ax, (x_col, y_col, x_label, y_label) in zip(axes.ravel(), plot_specs):
-        x = points[x_col].to_numpy()
-        y = points[y_col].to_numpy()
-        coords = np.column_stack([x, y])
-        hull = ConvexHull(coords)
-        hull_coords = coords[hull.vertices]
-        hull_coords = np.vstack([hull_coords, hull_coords[0]])
-
-        ax.scatter(x, y, c=points["population_share"], cmap="viridis", s=9, alpha=0.58)
-        ax.plot(hull_coords[:, 0], hull_coords[:, 1], color="#111827", linewidth=1.6)
+        coords = points[[x_col, y_col]].to_numpy()
+        ax.scatter(coords[:, 0], coords[:, 1], c=points["population_share"], cmap="viridis", s=26, alpha=0.78)
+        try:
+            hull = ConvexHull(coords)
+        except QhullError:
+            hull = None
+        if hull is not None:
+            hull_coords = coords[hull.vertices]
+            hull_coords = np.vstack([hull_coords, hull_coords[0]])
+            ax.plot(hull_coords[:, 0], hull_coords[:, 1], color="#111827", linewidth=1.8)
         ax.set_xlabel(x_label, fontsize=12, fontweight="bold")
         ax.set_ylabel(y_label, fontsize=12, fontweight="bold")
         ax.grid(True, color="#E5E7EB", linewidth=0.8)
         ax.tick_params(labelsize=10)
 
-    fig.suptitle("MIT Lorenz Zonoid Pairwise Projections", fontsize=18, fontweight="bold", y=0.995)
+    fig.suptitle(title, fontsize=18, fontweight="bold", y=0.995)
     fig.tight_layout()
-    fig.savefig(PLOTS_DIR / "mit_zonoid_pairwise_projections.pdf", bbox_inches="tight")
-    fig.savefig(PLOTS_DIR / "mit_zonoid_pairwise_projections.png", dpi=300, bbox_inches="tight")
+    fig.savefig(PLOTS_DIR / f"{output_prefix}_pairwise_projections.pdf", bbox_inches="tight")
+    fig.savefig(PLOTS_DIR / f"{output_prefix}_pairwise_projections.png", dpi=300, bbox_inches="tight")
     plt.close(fig)
 
 
 def main() -> None:
     PLOTS_DIR.mkdir(parents=True, exist_ok=True)
-    matrix = load_pathway_matrix()
-    points = compute_zonoid_points(matrix)
 
-    matrix.to_csv(PLOTS_DIR / "mit_zonoid_input_aih_matrix.csv")
-    points.to_csv(PLOTS_DIR / "mit_zonoid_points_4d.csv", index=False)
-    save_hull_vertices(points)
-    plot_3d_pathway_projection(points, matrix)
-    plot_pairwise_projections(points)
+    freq = load_frequency_table()
+    harm_categories = sorted(freq["harm_category"].unique())
 
-    print(f"Wrote zonoid outputs to {PLOTS_DIR}")
-    print(f"Computed {len(points)} zonoid subset points from {len(matrix)} harm categories.")
+    all_points = []
+    summaries = []
+    input_rows = []
+
+    global_matrix = make_matrix(freq)
+    global_points = compute_zonoid_points(global_matrix, "All harm categories")
+    global_points.to_csv(PLOTS_DIR / "mit_zonoid_global_points_4d.csv", index=False)
+    global_matrix.to_csv(PLOTS_DIR / "mit_zonoid_global_input_frequency_matrix.csv")
+    global_summary = {"zonoid_label": "All harm categories", **convex_hull_summary(global_points)}
+    pd.Series(global_summary).to_csv(PLOTS_DIR / "mit_zonoid_global_summary.csv", header=["value"])
+    plot_3d_pathway_projection(
+        global_points,
+        "mit_zonoid_global",
+        "MIT Severity-Level Lorenz Zonoid: All Harm Categories",
+    )
+    plot_pairwise_projections(
+        global_points,
+        "mit_zonoid_global",
+        "MIT Severity-Level Lorenz Zonoid Pairwise Projections: All Harm Categories",
+    )
+
+    for harm_category in harm_categories:
+        matrix = make_matrix(freq, harm_category)
+        points = compute_zonoid_points(matrix, harm_category)
+        all_points.append(points)
+        summaries.append({"zonoid_label": harm_category, **convex_hull_summary(points)})
+
+        matrix_long = matrix.reset_index().melt(id_vars="rating", var_name="pathway", value_name="freq")
+        matrix_long.insert(0, "harm_category", harm_category)
+        input_rows.append(matrix_long)
+
+    per_category_points = pd.concat(all_points, ignore_index=True)
+    per_category_points.to_csv(PLOTS_DIR / "mit_zonoid_points_4d_by_harm_category.csv", index=False)
+    pd.DataFrame(summaries).to_csv(PLOTS_DIR / "mit_zonoid_summary_by_harm_category.csv", index=False)
+    pd.concat(input_rows, ignore_index=True).to_csv(
+        PLOTS_DIR / "mit_zonoid_input_frequency_matrix_by_harm_category.csv",
+        index=False,
+    )
+
+    print(f"Wrote corrected zonoid outputs to {PLOTS_DIR}")
+    print("Computed 32 subset points for the aggregate zonoid and 32 points per harm category.")
 
 
 if __name__ == "__main__":

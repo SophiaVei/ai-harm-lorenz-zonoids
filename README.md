@@ -19,10 +19,10 @@ The full MIT export and incident-level long table are intentionally not committe
 - `app.py`: Streamlit dashboard for the MIT ordinal AIH results.
 - `MIT/analyze_mit_ai_incidents.py`: preprocesses a local MIT export and computes ordinal AIH by harm category and pathway.
 - `MIT/generate_mit_lorenz_figures.py`: creates publication figures for the MIT Lorenz-type curves.
-- `MIT/compute_mit_zonoid.py`: computes the 3-pathway empirical Lorenz zonoid from Direct, Indirect, and Inferred AIH values.
+- `MIT/compute_mit_zonoid.py`: computes the 3-pathway empirical Lorenz zonoid from severity-level frequency vectors across Direct, Indirect, and Inferred pathways. The zonoid uses severity levels 1--5 as the empirical observations, so each zonoid has `2^5 = 32` subset points.
 - `MIT/results/`: aggregate MIT frequency tables, AIH scores, and curve points used by the app.
 - `figures/`: generated PDF/PNG figures.
-- `MIT/results/plots/`: zonoid points, hull summaries, and generated zonoid plots.
+- `MIT/results/plots/`: corrected severity-level zonoid points, hull summaries, and generated zonoid plots.
 - `requirements.txt`: minimal Streamlit Cloud runtime dependencies.
 
 ## Run the Streamlit app
@@ -43,7 +43,7 @@ py MIT\generate_mit_lorenz_figures.py
 py MIT\compute_mit_zonoid.py
 ```
 
-The AIH calculation treats MIT severity ratings as ordinal levels from 0 to 5. It aggregates `(pathway, harm category, rating, frequency)`, computes cumulative frequency shares and normalized severity-rank points, and calculates AIH as the area under the ordered Lorenz-type curve.
+The AIH calculation treats MIT severity ratings as ordinal levels from 0 to 5. It aggregates `(pathway, harm category, rating, frequency)`, computes cumulative frequency shares and normalized severity-rank points, and calculates AIH as the area under the ordered Lorenz-type curve. The zonoid calculation then uses ratings 1--5 as the empirical severity-level observations; rating 0 is treated as the no/lowest-harm code and is not part of the 1--5 severity-level zonoid.
 
 ## Streamlit Cloud note
 
