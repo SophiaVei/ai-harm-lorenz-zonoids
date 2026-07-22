@@ -26,7 +26,88 @@ PAIR_FILLS = {
 
 
 st.set_page_config(page_title=PAGE_TITLE, layout="wide")
-st.title(PAGE_TITLE)
+st.markdown(
+    """
+    <style>
+    :root {
+        --mit-ink: #172033;
+        --mit-muted: #667085;
+        --mit-blue: #1f77b4;
+        --mit-green: #2ca02c;
+        --mit-red: #d62728;
+        --mit-gold: #c58a1d;
+        --mit-panel: #ffffff;
+        --mit-border: #d9e2ec;
+    }
+    .stApp {
+        background: linear-gradient(180deg, #f6f8fb 0%, #ffffff 300px);
+        color: var(--mit-ink);
+    }
+    h1, h2, h3 {
+        color: var(--mit-ink);
+        letter-spacing: 0;
+    }
+    div[data-testid="stMarkdownContainer"] p {
+        color: var(--mit-muted);
+    }
+    div[data-testid="stTabs"] button {
+        font-weight: 700;
+        color: #475467;
+        border-radius: 0;
+    }
+    div[data-testid="stTabs"] button[aria-selected="true"] {
+        color: var(--mit-blue);
+        border-bottom-color: var(--mit-blue);
+    }
+    div[data-testid="stDataFrame"] {
+        border: 1px solid var(--mit-border);
+        border-radius: 8px;
+        overflow: hidden;
+        background: var(--mit-panel);
+    }
+    div[data-testid="stExpander"] {
+        border-color: var(--mit-border);
+        border-radius: 8px;
+        background: rgba(255,255,255,0.76);
+    }
+    .mit-header {
+        border: 1px solid var(--mit-border);
+        border-radius: 8px;
+        padding: 18px 22px;
+        margin: 4px 0 18px 0;
+        background: linear-gradient(135deg, rgba(31,119,180,0.10), rgba(44,160,44,0.08) 52%, rgba(197,138,29,0.10));
+    }
+    .mit-header h1 {
+        margin: 0 0 6px 0;
+        font-size: 2.05rem;
+        line-height: 1.2;
+    }
+    .mit-header p {
+        margin: 0;
+        color: #475467;
+        font-size: 1rem;
+    }
+    .mit-callout {
+        border-left: 4px solid var(--mit-blue);
+        background: #f8fbff;
+        padding: 10px 14px;
+        border-radius: 6px;
+        margin: 8px 0 14px 0;
+        color: #344054;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+st.markdown(
+    """
+    <div class="mit-header">
+      <h1>MIT AI Incident Tracker Analysis</h1>
+      <p>Ordinal AIH pre-analysis and severity-level pairwise zonoid views by harm category.</p>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
 
 
 @st.cache_data
@@ -315,6 +396,8 @@ with tab_zonoid:
     )
     subset_data = format_2pow5_subset_table(zonoid_points, selected_harm, selected_pair)
     st.dataframe(subset_data, use_container_width=True, hide_index=True)
+
+
 
 
 
