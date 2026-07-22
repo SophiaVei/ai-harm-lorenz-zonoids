@@ -24,6 +24,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
+from matplotlib.patches import Polygon
 from scipy.spatial import ConvexHull, QhullError
 
 
@@ -110,10 +111,20 @@ def convex_hull_summary(points: pd.DataFrame) -> dict[str, float | int | str]:
     return summary
 
 
+def set_tight_axis_limits_3d(ax: plt.Axes, coords: np.ndarray, pad_fraction: float = 0.12) -> None:
+    mins = coords.min(axis=0)
+    maxs = coords.max(axis=0)
+    spans = np.maximum(maxs - mins, 1e-6)
+    pads = spans * pad_fraction
+    ax.set_xlim(mins[0] - pads[0], maxs[0] + pads[0])
+    ax.set_ylim(mins[1] - pads[1], maxs[1] + pads[1])
+    ax.set_zlim(mins[2] - pads[2], maxs[2] + pads[2])
+
+
 def plot_3d_pathway_projection(points: pd.DataFrame, output_prefix: str, title: str) -> None:
     coords = points[SHARE_COLUMNS].to_numpy()
 
-    fig = plt.figure(figsize=(11.5, 9.0))
+    fig = plt.figure(figsize=(12.5, 9.5))
     ax = fig.add_subplot(111, projection="3d")
 
     try:
@@ -123,10 +134,10 @@ def plot_3d_pathway_projection(points: pd.DataFrame, output_prefix: str, title: 
     if hull is not None:
         poly = Poly3DCollection(
             [coords[simplex] for simplex in hull.simplices],
-            alpha=0.18,
+            alpha=0.24,
             facecolor="#4C78A8",
             edgecolor="#1F2937",
-            linewidth=0.45,
+            linewidth=0.70,
         )
         ax.add_collection3d(poly)
 
@@ -136,8 +147,10 @@ def plot_3d_pathway_projection(points: pd.DataFrame, output_prefix: str, title: 
         points["inferred_share"],
         c=points["population_share"],
         cmap="viridis",
-        s=48,
-        alpha=0.86,
+        s=86,
+        alpha=0.92,
+        edgecolor="#111827",
+        linewidth=0.35,
         depthshade=False,
     )
 
@@ -147,22 +160,88 @@ def plot_3d_pathway_projection(points: pd.DataFrame, output_prefix: str, title: 
             row["direct_share"],
             row["indirect_share"],
             row["inferred_share"],
-            str(row["severity_levels"]),
-            fontsize=10,
+            f"  severity {row['severity_levels']}",
+            fontsize=11,
+            fontweight="bold",
         )
 
-    ax.set_xlabel("Direct Frequency Share", fontsize=13, labelpad=10)
-    ax.set_ylabel("Indirect Frequency Share", fontsize=13, labelpad=10)
-    ax.set_zlabel("Inferred Frequency Share", fontsize=13, labelpad=10)
-    ax.set_title(title, fontsize=16, fontweight="bold", pad=18)
-    ax.tick_params(axis="both", labelsize=10)
+    set_tight_axis_limits_3d(ax, coords)
+    ax.set_xlabel("Direct Frequency Share", fontsize=14, fontweight="bold", labelpad=12)
+    ax.set_ylabel("Indirect Frequency Share", fontsize=14, fontweight="bold", labelpad=12)
+    ax.set_zlabel("Inferred Frequency Share", fontsize=14, fontweight="bold", labelpad=12)
+    ax.set_title(title, fontsize=17, fontweight="bold", pad=18)
+    ax.tick_params(axis="both", labelsize=11)
     ax.view_init(elev=24, azim=42)
+    ax.grid(True)
 
     cbar = fig.colorbar(scatter, ax=ax, shrink=0.72, pad=0.10)
-    cbar.set_label("Population Share of Severity Levels", fontsize=12)
+    cbar.set_label("Population Share of Severity Levels", fontsize=13, fontweight="bold")
+    cbar.ax.tick_params(labelsize=11)
 
     fig.savefig(PLOTS_DIR / f"{output_prefix}_3d_pathway_projection.pdf", bbox_inches="tight")
     fig.savefig(PLOTS_DIR / f"{output_prefix}_3d_pathway_projection.png", dpi=300, bbox_inches="tight")
+    plt.close(fig)
+
+
+def set_tight_axis_limits_2d(ax: plt.Axes, coords: np.ndarray, pad_fraction: float = 0.08) -> None:
+    mins = coords.min(axis=0)
+    maxs = coords.max(axis=0)
+    spans = np.maximum(maxs - mins, 1e-6)
+    pads = spans * pad_fraction
+    ax.set_xlim(mins[0] - pads[0], maxs[0] + pads[0])
+    ax.set_ylim(mins[1] - pads[1], maxs[1] + pads[1])
+
+
+def ternary_coordinates(shares: pd.DataFrame) -> np.ndarray:
+    values = shares[SHARE_COLUMNS].to_numpy(dtype=float)
+    totals = values.sum(axis=1, keepdims=True)
+    totals[totals == 0] = 1.0
+    normalized = values / totals
+    direct = normalized[:, 0]
+    indirect = normalized[:, 1]
+    inferred = normalized[:, 2]
+    x = indirect + 0.5 * inferred
+    y = (np.sqrt(3) / 2) * inferred
+    return np.column_stack([x, y])
+
+
+def plot_simplex_projection(points: pd.DataFrame, output_prefix: str, title: str) -> None:
+    nonzero = points[points["subset_size"] > 0].copy()
+    coords = ternary_coordinates(nonzero)
+
+    fig, ax = plt.subplots(figsize=(10.5, 9.0))
+    triangle = np.array([[0, 0], [1, 0], [0.5, np.sqrt(3) / 2]])
+    ax.add_patch(Polygon(triangle, fill=False, edgecolor="#111827", linewidth=2.0))
+
+    scatter = ax.scatter(
+        coords[:, 0],
+        coords[:, 1],
+        c=nonzero["population_share"],
+        cmap="viridis",
+        s=95,
+        edgecolor="#111827",
+        linewidth=0.35,
+        alpha=0.92,
+    )
+
+    singletons = nonzero[nonzero["subset_size"] == 1]
+    singleton_coords = ternary_coordinates(singletons)
+    for (x, y), (_, row) in zip(singleton_coords, singletons.iterrows()):
+        ax.text(x + 0.012, y + 0.012, f"severity {row['severity_levels']}", fontsize=11, fontweight="bold")
+
+    ax.text(-0.04, -0.04, "Direct", fontsize=13, fontweight="bold", ha="right", va="top")
+    ax.text(1.04, -0.04, "Indirect", fontsize=13, fontweight="bold", ha="left", va="top")
+    ax.text(0.5, np.sqrt(3) / 2 + 0.04, "Inferred", fontsize=13, fontweight="bold", ha="center", va="bottom")
+    ax.set_title(title, fontsize=17, fontweight="bold", pad=16)
+    ax.set_aspect("equal")
+    ax.axis("off")
+
+    cbar = fig.colorbar(scatter, ax=ax, shrink=0.78, pad=0.04)
+    cbar.set_label("Population Share of Severity Levels", fontsize=13, fontweight="bold")
+    cbar.ax.tick_params(labelsize=11)
+
+    fig.savefig(PLOTS_DIR / f"{output_prefix}_simplex_projection.pdf", bbox_inches="tight")
+    fig.savefig(PLOTS_DIR / f"{output_prefix}_simplex_projection.png", dpi=300, bbox_inches="tight")
     plt.close(fig)
 
 
@@ -188,6 +267,7 @@ def plot_pairwise_projections(points: pd.DataFrame, output_prefix: str, title: s
             hull_coords = coords[hull.vertices]
             hull_coords = np.vstack([hull_coords, hull_coords[0]])
             ax.plot(hull_coords[:, 0], hull_coords[:, 1], color="#111827", linewidth=1.8)
+        set_tight_axis_limits_2d(ax, coords)
         ax.set_xlabel(x_label, fontsize=12, fontweight="bold")
         ax.set_ylabel(y_label, fontsize=12, fontweight="bold")
         ax.grid(True, color="#E5E7EB", linewidth=0.8)
@@ -225,6 +305,11 @@ def main() -> None:
         global_points,
         "mit_zonoid_global",
         "MIT Severity-Level Lorenz Zonoid Pairwise Projections: All Harm Categories",
+    )
+    plot_simplex_projection(
+        global_points,
+        "mit_zonoid_global",
+        "MIT Severity-Level Lorenz Zonoid Simplex Projection: All Harm Categories",
     )
 
     for harm_category in harm_categories:
