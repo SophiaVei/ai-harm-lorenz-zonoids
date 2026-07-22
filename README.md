@@ -56,3 +56,4 @@ The paper's toy Table 1 has `n=5` because the toy dataset contains five bivariat
 ## Streamlit Cloud note
 
 Streamlit Community Cloud chooses the Python version from the app's Advanced settings, not from `runtime.txt`. If dependency installation still selects Python 3.14 and fails, delete/redeploy the app or open Manage app -> Settings and select Python 3.11 or 3.12 in Advanced settings.
+
