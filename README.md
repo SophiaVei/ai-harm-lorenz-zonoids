@@ -1,8 +1,8 @@
-# MIT Zonoid / AIH Pre-analysis
+﻿# MIT Zonoid / AIH Pre-analysis
 
 Standalone MIT AI Incident Tracker analysis repository.
 
-This repo contains only the MIT Streamlit app and aggregate outputs for the ordinal AIH pre-analysis that precedes the later multidimensional Lorenz zonoid calculation. It does not include AIAAIC analysis pages, sensitivity tabs, unrelated notebooks, or raw incident-level data in the visible app or committed files.
+This repo contains the MIT Streamlit app, aggregate ordinal AIH pre-analysis outputs, and the raw-data pairwise Lorenz zonoid outputs. It does not include AIAAIC analysis pages, sensitivity tabs, unrelated notebooks, or the full raw MIT export in the visible app or committed files.
 
 ## Data visibility
 
@@ -12,18 +12,18 @@ The Streamlit app shows only aggregate tables used for the AIH calculation:
 - AIH scores by pathway and harm category
 - ordered Lorenz-curve points: `rating`, `freq`, `p_k`, `F_k`, and `normalized_rank`
 
-The full MIT export and incident-level long table are intentionally not committed to the repository. To regenerate the analysis, place the MIT export locally as `MIT/input.csv` and run the analysis script. This local input file is ignored by Git.
+The full MIT export and incident-level long table are intentionally not committed to the repository. To regenerate the analysis, place the MIT export locally as `MIT/input.csv` and run the analysis scripts. This local input file is ignored by Git.
 
 ## Contents
 
 - `app.py`: Streamlit dashboard for the MIT ordinal AIH results.
 - `MIT/analyze_mit_ai_incidents.py`: preprocesses a local MIT export and computes ordinal AIH by harm category and pathway.
 - `MIT/generate_mit_lorenz_figures.py`: creates publication figures for the MIT Lorenz-type curves.
-- `MIT/compute_mit_zonoid.py`: computes the 3-pathway empirical Lorenz zonoid from severity-level frequency vectors across Direct, Indirect, and Inferred pathways. The zonoid uses severity levels 1--5 as the empirical observations, so each zonoid has `2^5 = 32` subset points.
-- `MIT/compute_mit_raw_pairwise_zonoid.py`: computes sampled pairwise empirical zonoids directly from raw incident-level severity vectors. Exact enumeration is infeasible at incident scale, so the script samples subsets across subset sizes.
-- `MIT/results/`: aggregate MIT frequency tables, AIH scores, and curve points used by the app.
-- `figures/`: generated PDF/PNG figures.
-- `MIT/results/plots/`: corrected severity-level zonoid points, hull summaries, 3D pathway projections, pairwise projections, simplex projections, and three true pairwise pathway zonoids: Direct--Indirect, Direct--Inferred, and Indirect--Inferred. The clearest pairwise visualization is `mit_zonoid_pairwise_2d_boundary_panels.pdf`, which shows the bivariate zonoid boundaries without 3D perspective clutter.
+- `MIT/create_raw_pairwise_zonoid_tables.py`: creates the Excel workbook with Table-1-style raw pathway-pair tables for Direct--Indirect, Direct--Inferred, and Indirect--Inferred.
+- `MIT/compute_mit_raw_pairwise_zonoid.py`: computes sampled pairwise empirical zonoid projections directly from raw incident-harm severity vectors. Exact subset enumeration is infeasible at MIT scale, so the script samples subsets across subset sizes.
+- `MIT/results/`: aggregate MIT frequency tables, AIH scores, curve points, and the raw pairwise zonoid Excel workbook.
+- `MIT/results/plots/raw_pairwise/`: plots and summaries calculated from raw MIT pathway-pair observations.
+- `figures/`: generated AIH Lorenz-curve PDF/PNG figures.
 - `requirements.txt`: minimal Streamlit Cloud runtime dependencies.
 
 ## Run the Streamlit app
@@ -35,17 +35,17 @@ py -m streamlit run app.py
 
 ## Regenerate analysis outputs
 
-For local regeneration, install `matplotlib` and `scipy` as well because the figure and zonoid scripts use them:
+For local regeneration, install `matplotlib`, `scipy`, and `openpyxl` as well because the figure, workbook, and zonoid scripts use them:
 
 ```powershell
-py -m pip install matplotlib scipy
+py -m pip install matplotlib scipy openpyxl
 py MIT\analyze_mit_ai_incidents.py --input MIT\input.csv
 py MIT\generate_mit_lorenz_figures.py
-py MIT\compute_mit_zonoid.py
+py MIT\create_raw_pairwise_zonoid_tables.py
 py MIT\compute_mit_raw_pairwise_zonoid.py --input MIT\input.csv
 ```
 
-The AIH calculation treats MIT severity ratings as ordinal levels from 0 to 5. It aggregates `(pathway, harm category, rating, frequency)`, computes cumulative frequency shares and normalized severity-rank points, and calculates AIH as the area under the ordered Lorenz-type curve. The zonoid calculation then uses ratings 1--5 as the empirical severity-level observations; rating 0 is treated as the no/lowest-harm code and is not part of the 1--5 severity-level zonoid. The script computes both the full 3-pathway zonoid and three bivariate pairwise zonoids, each with `2^5 = 32` subset points.
+The AIH calculation treats MIT severity ratings as ordinal levels from 0 to 5 and uses aggregate rating-frequency tables. The raw pairwise zonoid workflow uses the original incident-harm severity cells directly. For each pathway pair, cells where both pathway severities are 0 are excluded, and the observed raw pairs such as `(1,1)`, `(1,2)`, or `(3,4)` define the bivariate observations. The Excel workbook collapses identical raw pairs into frequency-weighted Table-1-style rows, while the plot script samples subsets from the underlying repeated raw observations.
 
 ## Streamlit Cloud note
 
