@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 """Approximate pairwise empirical Lorenz zonoids from raw MIT incident severities.
 
 This script uses the raw MIT export. For each pair of pathways, observations are
@@ -240,6 +240,7 @@ def main() -> None:
         pair_points = []
         for pair in PATHWAY_PAIRS:
             matrix = data[list(pair)].to_numpy(dtype=float)
+            matrix = matrix[(matrix[:, 0] > 0) | (matrix[:, 1] > 0)]
             points = sample_zonoid_points(matrix, label, pair, rng, args.samples_per_size)
             pair_points.append(points)
         label_points = pd.concat(pair_points, ignore_index=True)
@@ -258,8 +259,9 @@ def main() -> None:
     raw_summary.to_csv(args.output_dir / "mit_raw_pairwise_input_summary.csv")
 
     print(f"Wrote raw-data pairwise zonoid outputs to {args.output_dir}")
-    print(f"Input observations: {len(raw)} aggregate incident-harm rows; {raw['harm_category'].nunique()} harm categories.")
+    print(f"Input observations: {len(raw)} aggregate incident-harm rows before pairwise (0,0) filtering; {raw['harm_category'].nunique()} harm categories.")
 
 
 if __name__ == "__main__":
     main()
+
