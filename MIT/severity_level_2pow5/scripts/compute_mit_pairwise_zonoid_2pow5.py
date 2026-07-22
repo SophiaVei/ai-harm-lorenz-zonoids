@@ -8,16 +8,21 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-DEFAULT_INPUT = Path(__file__).resolve().parents[1] / "input.csv"
+DEFAULT_INPUT = Path(__file__).resolve().parents[2] / "input.csv"
 FALLBACK_INPUT = Path(r"C:\Users\sophi\AIH-1\MIT\AI_Incident_Tracker_Export_10-Jun-2026.csv")
 BASE_DIR = Path(__file__).resolve().parents[1]
 RESULTS_DIR = BASE_DIR / "results"
 PLOTS_DIR = RESULTS_DIR / "plots"
+BY_CATEGORY_DIR = RESULTS_DIR / "by_harm_category"
+BY_CATEGORY_PLOTS_DIR = BY_CATEGORY_DIR / "plots"
 WORKBOOK = RESULTS_DIR / "mit_pairwise_zonoid_2pow5_tables.xlsx"
 POINTS_CSV = RESULTS_DIR / "mit_pairwise_zonoid_2pow5_points.csv"
 SUMMARY_CSV = RESULTS_DIR / "mit_pairwise_zonoid_2pow5_summary.csv"
 PLOT_PDF = PLOTS_DIR / "mit_pairwise_zonoid_2pow5_boundary_panels.pdf"
 PLOT_PNG = PLOTS_DIR / "mit_pairwise_zonoid_2pow5_boundary_panels.png"
+BY_CATEGORY_WORKBOOK = BY_CATEGORY_DIR / "mit_pairwise_zonoid_2pow5_by_harm_category_tables.xlsx"
+BY_CATEGORY_POINTS_CSV = BY_CATEGORY_DIR / "mit_pairwise_zonoid_2pow5_by_harm_category_points.csv"
+BY_CATEGORY_SUMMARY_CSV = BY_CATEGORY_DIR / "mit_pairwise_zonoid_2pow5_by_harm_category_summary.csv"
 
 HARM_DIMENSIONS = [
     "Physical",
@@ -38,6 +43,27 @@ COLORS = {
     ("Direct", "Inferred"): "#2ca02c",
     ("Indirect", "Inferred"): "#d62728",
 }
+PAIR_CODES = {("Direct", "Indirect"): "DI", ("Direct", "Inferred"): "DF", ("Indirect", "Inferred"): "IF"}
+CATEGORY_CODES = {
+    "Physical": "phys",
+    "Infrastructure": "infra",
+    "Property": "prop",
+    "Financial": "fin",
+    "Environmental": "env",
+    "Malicious Content": "mal",
+    "Differential Treatment": "diff",
+    "Civil Rights": "civil",
+    "Democracy": "demo",
+    "Privacy": "priv",
+}
+
+
+def label_harm(harm: str) -> str:
+    return harm.replace("_", " ")
+
+
+def safe_name(label: str) -> str:
+    return label.lower().replace(" ", "_").replace("&", "and")
 
 
 def load_raw(input_csv: Path) -> pd.DataFrame:
@@ -49,12 +75,17 @@ def load_raw(input_csv: Path) -> pd.DataFrame:
     return pd.read_csv(input_csv, usecols=usecols)
 
 
-def severity_level_frequency_pairs(raw: pd.DataFrame, pair: tuple[str, str]) -> pd.DataFrame:
+def severity_level_frequency_pairs(
+    raw: pd.DataFrame,
+    pair: tuple[str, str],
+    harm_dimension: str | None = None,
+) -> pd.DataFrame:
     rows = []
+    harms = [harm_dimension] if harm_dimension else HARM_DIMENSIONS
     for severity in SEVERITY_LEVELS:
         row = {"severity_level": severity}
         for pathway in pair:
-            cols = [f"{harm}_Severity_{pathway}" for harm in HARM_DIMENSIONS]
+            cols = [f"{harm}_Severity_{pathway}" for harm in harms]
             values = raw[cols].apply(pd.to_numeric, errors="coerce")
             row[pathway] = int((values == severity).sum().sum())
         rows.append(row)
@@ -77,7 +108,7 @@ def enumerate_2pow5_points(freq: pd.DataFrame, pair: tuple[str, str]) -> pd.Data
     first_total = int(freq[first].sum())
     second_total = int(freq[second].sum())
     rows = []
-    for size in range(1, n + 1):
+    for size in range(0, n + 1):
         for subset in combinations(SEVERITY_LEVELS, size):
             selected = freq[freq["severity_level"].isin(subset)]
             first_sum = int(selected[first].sum())
@@ -101,21 +132,6 @@ def enumerate_2pow5_points(freq: pd.DataFrame, pair: tuple[str, str]) -> pd.Data
                     f"{second}_total": second_total,
                 }
             )
-    rows.append(
-        {
-            "Size": 0,
-            "Severity levels": "{}",
-            "Groups": "{}",
-            "Point of the Lorenz zonoid": "(0, 0, 0)",
-            "population_share": 0.0,
-            f"{first}_share": 0.0,
-            f"{second}_share": 0.0,
-            f"{first}_sum": 0,
-            f"{first}_total": first_total,
-            f"{second}_sum": 0,
-            f"{second}_total": second_total,
-        }
-    )
     points = pd.DataFrame(rows)
     order_cols = ["Size", f"{first}_share", f"{second}_share"]
     return points.sort_values(order_cols).reset_index(drop=True)
@@ -142,7 +158,7 @@ def convex_hull_2d(coords: np.ndarray) -> np.ndarray:
     return np.array(lower[:-1] + upper[:-1])
 
 
-def plot(points: pd.DataFrame) -> None:
+def plot(points: pd.DataFrame, output_pdf: Path, output_png: Path, title: str) -> None:
     fig, axes = plt.subplots(1, 3, figsize=(15.5, 5.1), constrained_layout=True)
     for ax, pair in zip(axes, PATHWAY_PAIRS):
         first, second = pair
@@ -154,10 +170,19 @@ def plot(points: pd.DataFrame) -> None:
         color = COLORS[pair]
         if len(hull):
             closed = np.vstack([hull, hull[0]])
-            ax.fill(closed[:, 0], closed[:, 1], color=color, alpha=0.18, label="2^5 zonoid boundary")
+            ax.fill(closed[:, 0], closed[:, 1], color=color, alpha=0.18, label="2^5 boundary")
             ax.plot(closed[:, 0], closed[:, 1], color=color, linewidth=2.5)
-        ax.scatter(subset[x_col], subset[y_col], s=42, color="#111827", alpha=0.8, edgecolor="white", linewidth=0.5, label="subset point")
-        for _, row in subset[subset["Size"].isin([1, 4])].iterrows():
+        ax.scatter(
+            subset[x_col],
+            subset[y_col],
+            s=42,
+            color="#111827",
+            alpha=0.8,
+            edgecolor="white",
+            linewidth=0.5,
+            label="subset point",
+        )
+        for _, row in subset[subset["Size"] == 1].iterrows():
             ax.annotate(row["Severity levels"], (row[x_col], row[y_col]), xytext=(4, 3), textcoords="offset points", fontsize=8)
         ax.plot([0, 1], [0, 1], linestyle="--", color="#6b7280", linewidth=1.1, label="Equality line")
         ax.set_xlim(-0.03, 1.03)
@@ -170,43 +195,78 @@ def plot(points: pd.DataFrame) -> None:
         ax.tick_params(labelsize=11)
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="lower center", ncol=3, frameon=False, fontsize=12, bbox_to_anchor=(0.5, -0.07))
-    fig.suptitle("MIT severity-level pairwise Lorenz zonoid projections (2^5)", fontsize=18, fontweight="bold")
-    PLOTS_DIR.mkdir(parents=True, exist_ok=True)
-    fig.savefig(PLOT_PDF, bbox_inches="tight")
-    fig.savefig(PLOT_PNG, dpi=300, bbox_inches="tight")
+    fig.suptitle(title, fontsize=18, fontweight="bold")
+    output_pdf.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(output_pdf, bbox_inches="tight")
+    fig.savefig(output_png, dpi=300, bbox_inches="tight")
     plt.close(fig)
 
 
-def write_outputs(raw: pd.DataFrame) -> None:
-    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+def compute_case(raw: pd.DataFrame, label: str, harm_dimension: str | None = None) -> tuple[dict[str, pd.DataFrame], pd.DataFrame, pd.DataFrame]:
+    sheets = {}
     all_points = []
     summary_rows = []
-    with pd.ExcelWriter(WORKBOOK, engine="openpyxl") as writer:
-        for pair in PATHWAY_PAIRS:
-            first, second = pair
-            freq = severity_level_frequency_pairs(raw, pair)
-            points = enumerate_2pow5_points(freq, pair)
-            points.insert(0, "pathway_pair", f"{first} vs {second}")
-            freq.to_excel(writer, sheet_name=f"freq_{first}_{second}"[:31], index=False)
-            points.to_excel(writer, sheet_name=f"table_{first}_{second}"[:31], index=False)
-            all_points.append(points)
-            summary_rows.append(
-                {
-                    "Pathway pair": f"{first} vs {second}",
-                    "n used in zonoid formula": 5,
-                    "Reason n equals 5": "The five severity levels are treated as the five grouped observations.",
-                    "Number of non-empty subsets": 31,
-                    "Number of subsets including empty set": 32,
-                    "Pathway 1 total frequency": int(freq[first].sum()),
-                    "Pathway 2 total frequency": int(freq[second].sum()),
-                }
-            )
-        summary = pd.DataFrame(summary_rows)
-        summary.to_excel(writer, sheet_name="summary", index=False)
+    for pair in PATHWAY_PAIRS:
+        first, second = pair
+        freq = severity_level_frequency_pairs(raw, pair, harm_dimension)
+        points = enumerate_2pow5_points(freq, pair)
+        points.insert(0, "analysis_scope", label)
+        points.insert(1, "pathway_pair", f"{first} vs {second}")
+        all_points.append(points)
+        pair_code = PAIR_CODES[pair]
+        sheets[f"freq_{pair_code}"] = freq
+        sheets[f"table_{pair_code}"] = points
+        summary_rows.append(
+            {
+                "Analysis scope": label,
+                "Pathway pair": f"{first} vs {second}",
+                "n used in zonoid formula": 5,
+                "Reason n equals 5": "The five severity levels are treated as the five grouped observations.",
+                "Number of non-empty subsets": 31,
+                "Number of subsets including empty set": 32,
+                "Pathway 1 total frequency": int(freq[first].sum()),
+                "Pathway 2 total frequency": int(freq[second].sum()),
+            }
+        )
     points_df = pd.concat(all_points, ignore_index=True)
-    points_df.to_csv(POINTS_CSV, index=False)
+    summary = pd.DataFrame(summary_rows)
+    sheets["summary"] = summary
+    return sheets, points_df, summary
+
+
+def write_pooled_outputs(raw: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    sheets, points, summary = compute_case(raw, "All harm categories")
+    with pd.ExcelWriter(WORKBOOK, engine="openpyxl") as writer:
+        for name, frame in sheets.items():
+            frame.to_excel(writer, sheet_name=name[:31], index=False)
+    points.to_csv(POINTS_CSV, index=False)
     summary.to_csv(SUMMARY_CSV, index=False)
-    plot(points_df)
+    plot(points, PLOT_PDF, PLOT_PNG, "MIT severity-level pairwise Lorenz zonoid projections (2^5)")
+    return points, summary
+
+
+def write_by_category_outputs(raw: pd.DataFrame) -> None:
+    BY_CATEGORY_DIR.mkdir(parents=True, exist_ok=True)
+    all_points = []
+    all_summary = []
+    with pd.ExcelWriter(BY_CATEGORY_WORKBOOK, engine="openpyxl") as writer:
+        for harm in HARM_DIMENSIONS:
+            label = label_harm(harm)
+            code = CATEGORY_CODES[label]
+            sheets, points, summary = compute_case(raw, label, harm)
+            all_points.append(points)
+            all_summary.append(summary)
+            for name, frame in sheets.items():
+                frame.to_excel(writer, sheet_name=f"{code}_{name}"[:31], index=False)
+            plot(
+                points,
+                BY_CATEGORY_PLOTS_DIR / f"mit_pairwise_zonoid_2pow5_{safe_name(label)}.pdf",
+                BY_CATEGORY_PLOTS_DIR / f"mit_pairwise_zonoid_2pow5_{safe_name(label)}.png",
+                f"MIT severity-level pairwise zonoid (2^5): {label}",
+            )
+    pd.concat(all_points, ignore_index=True).to_csv(BY_CATEGORY_POINTS_CSV, index=False)
+    pd.concat(all_summary, ignore_index=True).to_csv(BY_CATEGORY_SUMMARY_CSV, index=False)
 
 
 def parse_args() -> argparse.Namespace:
@@ -223,9 +283,12 @@ def main() -> None:
     if not input_csv.exists():
         raise FileNotFoundError(f"Raw MIT CSV not found: {args.input}")
     raw = load_raw(input_csv)
-    write_outputs(raw)
+    write_pooled_outputs(raw)
+    write_by_category_outputs(raw)
     print(WORKBOOK)
+    print(BY_CATEGORY_WORKBOOK)
     print(PLOT_PDF)
+    print(BY_CATEGORY_PLOTS_DIR)
 
 
 if __name__ == "__main__":

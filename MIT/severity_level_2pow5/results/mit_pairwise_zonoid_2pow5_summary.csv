@@ -1,4 +1,4 @@
-Pathway pair,n used in zonoid formula,Reason n equals 5,Number of non-empty subsets,Number of subsets including empty set,Pathway 1 total frequency,Pathway 2 total frequency
-Direct vs Indirect,5,The five severity levels are treated as the five grouped observations.,31,32,14953,14930
-Direct vs Inferred,5,The five severity levels are treated as the five grouped observations.,31,32,14953,14945
-Indirect vs Inferred,5,The five severity levels are treated as the five grouped observations.,31,32,14930,14945
+Analysis scope,Pathway pair,n used in zonoid formula,Reason n equals 5,Number of non-empty subsets,Number of subsets including empty set,Pathway 1 total frequency,Pathway 2 total frequency
+All harm categories,Direct vs Indirect,5,The five severity levels are treated as the five grouped observations.,31,32,14953,14930
+All harm categories,Direct vs Inferred,5,The five severity levels are treated as the five grouped observations.,31,32,14953,14945
+All harm categories,Indirect vs Inferred,5,The five severity levels are treated as the five grouped observations.,31,32,14930,14945
