@@ -1,0 +1,4 @@
+zonoid_label,pathway_x,pathway_y,n_severity_levels,n_zonoid_points,n_3d_hull_vertices,n_3d_hull_facets,3d_hull_volume,hull_status
+All harm categories,Direct,Indirect,5,32,22,40,0.03251636283529876,ok
+All harm categories,Direct,Inferred,5,32,22,40,0.029246791054929618,ok
+All harm categories,Indirect,Inferred,5,32,22,40,0.060781389766495934,ok

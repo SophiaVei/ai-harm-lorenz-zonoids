@@ -22,7 +22,7 @@ The full MIT export and incident-level long table are intentionally not committe
 - `MIT/compute_mit_zonoid.py`: computes the 3-pathway empirical Lorenz zonoid from severity-level frequency vectors across Direct, Indirect, and Inferred pathways. The zonoid uses severity levels 1--5 as the empirical observations, so each zonoid has `2^5 = 32` subset points.
 - `MIT/results/`: aggregate MIT frequency tables, AIH scores, and curve points used by the app.
 - `figures/`: generated PDF/PNG figures.
-- `MIT/results/plots/`: corrected severity-level zonoid points, hull summaries, 3D pathway projections, pairwise projections, and simplex projections.
+- `MIT/results/plots/`: corrected severity-level zonoid points, hull summaries, 3D pathway projections, pairwise projections, simplex projections, and three true pairwise pathway zonoids: Direct--Indirect, Direct--Inferred, and Indirect--Inferred.
 - `requirements.txt`: minimal Streamlit Cloud runtime dependencies.
 
 ## Run the Streamlit app
@@ -43,7 +43,7 @@ py MIT\generate_mit_lorenz_figures.py
 py MIT\compute_mit_zonoid.py
 ```
 
-The AIH calculation treats MIT severity ratings as ordinal levels from 0 to 5. It aggregates `(pathway, harm category, rating, frequency)`, computes cumulative frequency shares and normalized severity-rank points, and calculates AIH as the area under the ordered Lorenz-type curve. The zonoid calculation then uses ratings 1--5 as the empirical severity-level observations; rating 0 is treated as the no/lowest-harm code and is not part of the 1--5 severity-level zonoid.
+The AIH calculation treats MIT severity ratings as ordinal levels from 0 to 5. It aggregates `(pathway, harm category, rating, frequency)`, computes cumulative frequency shares and normalized severity-rank points, and calculates AIH as the area under the ordered Lorenz-type curve. The zonoid calculation then uses ratings 1--5 as the empirical severity-level observations; rating 0 is treated as the no/lowest-harm code and is not part of the 1--5 severity-level zonoid. The script computes both the full 3-pathway zonoid and three bivariate pairwise zonoids, each with `2^5 = 32` subset points.
 
 ## Streamlit Cloud note
 

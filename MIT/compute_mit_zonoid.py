@@ -280,6 +280,186 @@ def plot_pairwise_projections(points: pd.DataFrame, output_prefix: str, title: s
     plt.close(fig)
 
 
+
+def compute_pairwise_zonoid_points(matrix: pd.DataFrame, pathway_pair: tuple[str, str], label: str) -> pd.DataFrame:
+    values = matrix[list(pathway_pair)].to_numpy(dtype=float)
+    n = len(matrix)
+    totals = values.sum(axis=0)
+    if np.any(totals <= 0):
+        raise ValueError(f"Cannot compute pairwise zonoid for {label} {pathway_pair}: zero total frequency.")
+
+    rows = []
+    ratings = matrix.index.to_list()
+    for subset_size in range(n + 1):
+        for subset in combinations(range(n), subset_size):
+            if subset_size == 0:
+                shares = np.zeros(2)
+            else:
+                shares = values[list(subset)].sum(axis=0) / totals
+            rows.append(
+                {
+                    "zonoid_label": label,
+                    "pathway_x": pathway_pair[0],
+                    "pathway_y": pathway_pair[1],
+                    "subset_size": subset_size,
+                    "population_share": subset_size / n,
+                    "x_share": shares[0],
+                    "y_share": shares[1],
+                    "severity_levels": "; ".join(str(ratings[i]) for i in subset),
+                }
+            )
+    return pd.DataFrame(rows)
+
+
+def pairwise_hull_summary(points: pd.DataFrame) -> dict[str, float | int | str]:
+    coords_3d = points[["population_share", "x_share", "y_share"]].to_numpy()
+    summary: dict[str, float | int | str] = {
+        "n_severity_levels": len(SEVERITY_LEVELS),
+        "n_zonoid_points": len(points),
+    }
+    try:
+        hull_3d = ConvexHull(coords_3d)
+    except QhullError as exc:
+        summary.update(
+            {
+                "n_3d_hull_vertices": np.nan,
+                "n_3d_hull_facets": np.nan,
+                "3d_hull_volume": np.nan,
+                "hull_status": f"not full-dimensional: {str(exc).splitlines()[0]}",
+            }
+        )
+    else:
+        summary.update(
+            {
+                "n_3d_hull_vertices": int(len(hull_3d.vertices)),
+                "n_3d_hull_facets": int(len(hull_3d.simplices)),
+                "3d_hull_volume": float(hull_3d.volume),
+                "hull_status": "ok",
+            }
+        )
+    return summary
+
+
+def plot_pairwise_zonoid_3d(
+    points: pd.DataFrame,
+    output_prefix: str,
+    title: str,
+    x_label: str,
+    y_label: str,
+) -> None:
+    coords = points[["population_share", "x_share", "y_share"]].to_numpy()
+    fig = plt.figure(figsize=(10.5, 8.5))
+    ax = fig.add_subplot(111, projection="3d")
+
+    try:
+        hull = ConvexHull(coords)
+    except QhullError:
+        hull = None
+    if hull is not None:
+        poly = Poly3DCollection(
+            [coords[simplex] for simplex in hull.simplices],
+            alpha=0.25,
+            facecolor="#59A14F",
+            edgecolor="#111827",
+            linewidth=0.70,
+        )
+        ax.add_collection3d(poly)
+
+    scatter = ax.scatter(
+        points["population_share"],
+        points["x_share"],
+        points["y_share"],
+        c=points["subset_size"],
+        cmap="viridis",
+        s=82,
+        edgecolor="#111827",
+        linewidth=0.35,
+        alpha=0.92,
+        depthshade=False,
+    )
+
+    singletons = points[points["subset_size"] == 1]
+    for _, row in singletons.iterrows():
+        ax.text(
+            row["population_share"],
+            row["x_share"],
+            row["y_share"],
+            f"  severity {row['severity_levels']}",
+            fontsize=10,
+            fontweight="bold",
+        )
+
+    set_tight_axis_limits_3d(ax, coords)
+    ax.set_xlabel("Population Share", fontsize=13, fontweight="bold", labelpad=10)
+    ax.set_ylabel(x_label, fontsize=13, fontweight="bold", labelpad=10)
+    ax.set_zlabel(y_label, fontsize=13, fontweight="bold", labelpad=10)
+    ax.set_title(title, fontsize=16, fontweight="bold", pad=18)
+    ax.tick_params(axis="both", labelsize=10)
+    ax.view_init(elev=24, azim=42)
+    ax.grid(True)
+
+    cbar = fig.colorbar(scatter, ax=ax, shrink=0.72, pad=0.10)
+    cbar.set_label("Subset Size", fontsize=12, fontweight="bold")
+    cbar.ax.tick_params(labelsize=10)
+
+    fig.savefig(PLOTS_DIR / f"{output_prefix}.pdf", bbox_inches="tight")
+    fig.savefig(PLOTS_DIR / f"{output_prefix}.png", dpi=300, bbox_inches="tight")
+    plt.close(fig)
+
+
+def plot_all_pairwise_zonoids(pairwise_points: pd.DataFrame) -> None:
+    pairs = [("Direct", "Indirect"), ("Direct", "Inferred"), ("Indirect", "Inferred")]
+    fig = plt.figure(figsize=(18, 6.8))
+
+    for idx, pair in enumerate(pairs, start=1):
+        ax = fig.add_subplot(1, 3, idx, projection="3d")
+        subset = pairwise_points[
+            (pairwise_points["zonoid_label"] == "All harm categories")
+            & (pairwise_points["pathway_x"] == pair[0])
+            & (pairwise_points["pathway_y"] == pair[1])
+        ]
+        coords = subset[["population_share", "x_share", "y_share"]].to_numpy()
+        try:
+            hull = ConvexHull(coords)
+        except QhullError:
+            hull = None
+        if hull is not None:
+            ax.add_collection3d(
+                Poly3DCollection(
+                    [coords[simplex] for simplex in hull.simplices],
+                    alpha=0.24,
+                    facecolor="#59A14F",
+                    edgecolor="#111827",
+                    linewidth=0.55,
+                )
+            )
+        ax.scatter(
+            subset["population_share"],
+            subset["x_share"],
+            subset["y_share"],
+            c=subset["subset_size"],
+            cmap="viridis",
+            s=55,
+            edgecolor="#111827",
+            linewidth=0.25,
+            alpha=0.92,
+            depthshade=False,
+        )
+        set_tight_axis_limits_3d(ax, coords)
+        ax.set_title(f"({chr(96 + idx)}) {pair[0]} vs {pair[1]}", fontsize=14, fontweight="bold")
+        ax.set_xlabel("Population", fontsize=11, fontweight="bold", labelpad=8)
+        ax.set_ylabel(f"{pair[0]} Share", fontsize=11, fontweight="bold", labelpad=8)
+        ax.set_zlabel(f"{pair[1]} Share", fontsize=11, fontweight="bold", labelpad=8)
+        ax.tick_params(axis="both", labelsize=8)
+        ax.view_init(elev=24, azim=42)
+
+    fig.suptitle("MIT Pairwise Severity-Level Lorenz Zonoids", fontsize=18, fontweight="bold", y=0.98)
+    fig.tight_layout()
+    fig.savefig(PLOTS_DIR / "mit_zonoid_pairwise_3d_panels.pdf", bbox_inches="tight")
+    fig.savefig(PLOTS_DIR / "mit_zonoid_pairwise_3d_panels.png", dpi=300, bbox_inches="tight")
+    plt.close(fig)
+
+
 def main() -> None:
     PLOTS_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -330,8 +510,36 @@ def main() -> None:
         index=False,
     )
 
+    pairwise_pairs = [("Direct", "Indirect"), ("Direct", "Inferred"), ("Indirect", "Inferred")]
+    pairwise_points = []
+    pairwise_summaries = []
+    for pair in pairwise_pairs:
+        points = compute_pairwise_zonoid_points(global_matrix, pair, "All harm categories")
+        pairwise_points.append(points)
+        pairwise_summaries.append(
+            {
+                "zonoid_label": "All harm categories",
+                "pathway_x": pair[0],
+                "pathway_y": pair[1],
+                **pairwise_hull_summary(points),
+            }
+        )
+        safe_pair = f"{pair[0].lower()}_{pair[1].lower()}"
+        plot_pairwise_zonoid_3d(
+            points,
+            f"mit_zonoid_pairwise_{safe_pair}_3d",
+            f"MIT Pairwise Lorenz Zonoid: {pair[0]} vs {pair[1]}",
+            f"{pair[0]} Frequency Share",
+            f"{pair[1]} Frequency Share",
+        )
+
+    pairwise_points_df = pd.concat(pairwise_points, ignore_index=True)
+    pairwise_points_df.to_csv(PLOTS_DIR / "mit_zonoid_pairwise_points_3d.csv", index=False)
+    pd.DataFrame(pairwise_summaries).to_csv(PLOTS_DIR / "mit_zonoid_pairwise_summary.csv", index=False)
+    plot_all_pairwise_zonoids(pairwise_points_df)
+
     print(f"Wrote corrected zonoid outputs to {PLOTS_DIR}")
-    print("Computed 32 subset points for the aggregate zonoid and 32 points per harm category.")
+    print("Computed 32 subset points for the aggregate zonoid and 32 points for each pairwise zonoid.")
 
 
 if __name__ == "__main__":
