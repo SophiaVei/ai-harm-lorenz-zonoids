@@ -161,8 +161,7 @@ def plot_pair_pathway_share_hulls(points: pd.DataFrame, output_dir: Path, label:
         ax.scatter(
             subset["x_share"],
             subset["y_share"],
-            c=subset["population_share"],
-            cmap="viridis",
+            color="#4C78A8",
             s=9,
             alpha=0.35,
             linewidth=0,
