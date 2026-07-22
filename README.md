@@ -19,8 +19,10 @@ The full MIT export and incident-level long table are intentionally not committe
 - `app.py`: Streamlit dashboard for the MIT ordinal AIH results.
 - `MIT/analyze_mit_ai_incidents.py`: preprocesses a local MIT export and computes ordinal AIH by harm category and pathway.
 - `MIT/generate_mit_lorenz_figures.py`: creates publication figures for the MIT Lorenz-type curves.
+- `MIT/compute_mit_zonoid.py`: computes the 3-pathway empirical Lorenz zonoid from Direct, Indirect, and Inferred AIH values.
 - `MIT/results/`: aggregate MIT frequency tables, AIH scores, and curve points used by the app.
 - `figures/`: generated PDF/PNG figures.
+- `MIT/results/plots/`: zonoid points, hull summaries, and generated zonoid plots.
 - `requirements.txt`: minimal Streamlit Cloud runtime dependencies.
 
 ## Run the Streamlit app
@@ -32,12 +34,13 @@ py -m streamlit run app.py
 
 ## Regenerate analysis outputs
 
-For local regeneration, install `matplotlib` as well because the figure-generation script uses it:
+For local regeneration, install `matplotlib` and `scipy` as well because the figure and zonoid scripts use them:
 
 ```powershell
-py -m pip install matplotlib
+py -m pip install matplotlib scipy
 py MIT\analyze_mit_ai_incidents.py --input MIT\input.csv
 py MIT\generate_mit_lorenz_figures.py
+py MIT\compute_mit_zonoid.py
 ```
 
 The AIH calculation treats MIT severity ratings as ordinal levels from 0 to 5. It aggregates `(pathway, harm category, rating, frequency)`, computes cumulative frequency shares and normalized severity-rank points, and calculates AIH as the area under the ordered Lorenz-type curve.
