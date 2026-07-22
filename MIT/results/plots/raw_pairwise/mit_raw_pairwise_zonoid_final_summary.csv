@@ -1,0 +1,4 @@
+Pathway pair,Pathway 1,Pathway 2,"Raw bivariate observations after excluding (0,0)",Distinct observed raw pairs,Total pathway 1 severity,Total pathway 2 severity,Exact full subset count for raw observations,Exact full subset count for distinct pair groups,Figure basis
+Direct vs Indirect,Direct,Indirect,14955,25,18621,17106,2^14955 - 1,2^25 - 1,Exact 2D projection boundary from frequency-weighted raw pair generators
+Direct vs Inferred,Direct,Inferred,14960,29,18621,20395,2^14960 - 1,2^29 - 1,Exact 2D projection boundary from frequency-weighted raw pair generators
+Indirect vs Inferred,Indirect,Inferred,14947,27,17106,20395,2^14947 - 1,2^27 - 1,Exact 2D projection boundary from frequency-weighted raw pair generators
