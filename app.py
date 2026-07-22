@@ -259,7 +259,7 @@ def format_2pow5_subset_table(points: pd.DataFrame, harm_category: str, selected
     )
 
 freq_df, metrics_df, curves_df, summary_df = load_mit_results(RESULTS_DIR)
-tab_aih, tab_zonoid = st.tabs(["AIH pre-analysis", "2^5 pairwise zonoids"])
+tab_aih, tab_zonoid = st.tabs(["AIH pre-analysis", "Pairwise Zonoids by harm category"])
 
 with tab_aih:
     with st.expander("Analysis summary", expanded=True):
@@ -315,6 +315,7 @@ with tab_zonoid:
     )
     subset_data = format_2pow5_subset_table(zonoid_points, selected_harm, selected_pair)
     st.dataframe(subset_data, use_container_width=True, hide_index=True)
+
 
 
 
