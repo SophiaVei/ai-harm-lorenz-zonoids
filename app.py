@@ -1,14 +1,28 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 
 from pathlib import Path
 
 import pandas as pd
 import plotly.graph_objs as go
+from plotly.subplots import make_subplots
 import streamlit as st
 
 
 PAGE_TITLE = "MIT AI Incident Tracker: Ordinal AIH Pre-analysis"
 RESULTS_DIR = Path(__file__).parent / "MIT" / "results"
+ZONOID_2POW5_DIR = Path(__file__).parent / "MIT" / "severity_level_2pow5" / "results"
+BY_CATEGORY_DIR = ZONOID_2POW5_DIR / "by_harm_category"
+PATHWAY_PAIRS = [("Direct", "Indirect"), ("Direct", "Inferred"), ("Indirect", "Inferred")]
+PAIR_COLORS = {
+    "Direct vs Indirect": "#1f77b4",
+    "Direct vs Inferred": "#2ca02c",
+    "Indirect vs Inferred": "#d62728",
+}
+PAIR_FILLS = {
+    "Direct vs Indirect": "rgba(31,119,180,0.18)",
+    "Direct vs Inferred": "rgba(44,160,44,0.18)",
+    "Indirect vs Inferred": "rgba(214,39,40,0.18)",
+}
 
 
 st.set_page_config(page_title=PAGE_TITLE, layout="wide")
@@ -22,6 +36,34 @@ def load_mit_results(results_dir: Path):
     curves = pd.read_csv(results_dir / "mit_aih_curve_points.csv")
     summary = pd.read_csv(results_dir / "mit_analysis_summary.csv")
     return freq, metrics, curves, summary
+
+
+@st.cache_data
+def load_2pow5_by_category(by_category_dir: Path):
+    points = pd.read_csv(by_category_dir / "mit_pairwise_zonoid_2pow5_by_harm_category_points.csv")
+    summary = pd.read_csv(by_category_dir / "mit_pairwise_zonoid_2pow5_by_harm_category_summary.csv")
+    return points, summary
+
+
+def convex_hull_2d(coords):
+    pts = sorted(set((round(float(x), 12), round(float(y), 12)) for x, y in coords))
+    if len(pts) <= 1:
+        return pts
+
+    def cross(o, a, b):
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+
+    lower = []
+    for p in pts:
+        while len(lower) >= 2 and cross(lower[-2], lower[-1], p) <= 0:
+            lower.pop()
+        lower.append(p)
+    upper = []
+    for p in reversed(pts):
+        while len(upper) >= 2 and cross(upper[-2], upper[-1], p) <= 0:
+            upper.pop()
+        upper.append(p)
+    return lower[:-1] + upper[:-1]
 
 
 def plot_mit_lorenz(curves: pd.DataFrame, aih: pd.Series) -> go.Figure:
@@ -90,30 +132,164 @@ def plot_mit_lorenz(curves: pd.DataFrame, aih: pd.Series) -> go.Figure:
     return fig
 
 
+def plot_2pow5_zonoids(points: pd.DataFrame, harm_category: str) -> go.Figure:
+    fig = make_subplots(
+        rows=1,
+        cols=3,
+        subplot_titles=[f"{first} vs {second}" for first, second in PATHWAY_PAIRS],
+        horizontal_spacing=0.075,
+    )
+    harm_points = points[points["analysis_scope"] == harm_category].copy()
+
+    for idx, (first, second) in enumerate(PATHWAY_PAIRS, start=1):
+        pair_name = f"{first} vs {second}"
+        group = harm_points[harm_points["pathway_pair"] == pair_name].copy()
+        x_col = f"{first}_share"
+        y_col = f"{second}_share"
+        coords = group[[x_col, y_col]].fillna(0).to_numpy()
+        hull = convex_hull_2d(coords)
+        color = PAIR_COLORS[pair_name]
+
+        if hull:
+            hx = [p[0] for p in hull] + [hull[0][0]]
+            hy = [p[1] for p in hull] + [hull[0][1]]
+            fig.add_trace(
+                go.Scatter(
+                    x=hx,
+                    y=hy,
+                    mode="lines",
+                    fill="toself",
+                    fillcolor=PAIR_FILLS[pair_name],
+                    line=dict(color=color, width=3),
+                    name="2^5 boundary",
+                    legendgroup="boundary",
+                    showlegend=idx == 1,
+                    hovertemplate=f"{first} share=%{{x:.3f}}<br>{second} share=%{{y:.3f}}<extra></extra>",
+                ),
+                row=1,
+                col=idx,
+            )
+
+        fig.add_trace(
+            go.Scatter(
+                x=group[x_col],
+                y=group[y_col],
+                mode="markers",
+                marker=dict(size=9, color="#111827", opacity=0.78, line=dict(color="white", width=0.8)),
+                text=group["Severity levels"],
+                customdata=group[["Size", "Groups", "Point of the Lorenz zonoid"]],
+                name="subset point",
+                legendgroup="points",
+                showlegend=idx == 1,
+                hovertemplate=(
+                    "Subset=%{text}<br>"
+                    "Size=%{customdata[0]}<br>"
+                    f"{first} share=%{{x:.3f}}<br>"
+                    f"{second} share=%{{y:.3f}}<br>"
+                    "Point=%{customdata[2]}<extra></extra>"
+                ),
+            ),
+            row=1,
+            col=idx,
+        )
+
+        singleton = group[group["Size"] == 1]
+        fig.add_trace(
+            go.Scatter(
+                x=singleton[x_col],
+                y=singleton[y_col],
+                mode="text",
+                text=singleton["Severity levels"],
+                textposition="top right",
+                textfont=dict(size=11, color="#374151"),
+                showlegend=False,
+                hoverinfo="skip",
+            ),
+            row=1,
+            col=idx,
+        )
+
+        fig.add_trace(
+            go.Scatter(
+                x=[0, 1],
+                y=[0, 1],
+                mode="lines",
+                line=dict(color="#6b7280", dash="dash", width=1.5),
+                name="Equality line",
+                legendgroup="equality",
+                showlegend=idx == 1,
+                hoverinfo="skip",
+            ),
+            row=1,
+            col=idx,
+        )
+
+        fig.update_xaxes(title_text=f"{first} frequency share", range=[-0.03, 1.03], row=1, col=idx)
+        fig.update_yaxes(title_text=f"{second} frequency share", range=[-0.03, 1.03], row=1, col=idx)
+
+    fig.update_layout(
+        title=f"Severity-level pairwise Lorenz zonoids (2^5): {harm_category}",
+        height=620,
+        legend=dict(orientation="h", yanchor="bottom", y=-0.18, xanchor="center", x=0.5),
+        plot_bgcolor="white",
+        margin=dict(l=40, r=40, t=80, b=100),
+    )
+    return fig
+
+
 freq_df, metrics_df, curves_df, summary_df = load_mit_results(RESULTS_DIR)
+tab_aih, tab_zonoid = st.tabs(["AIH pre-analysis", "2^5 pairwise zonoids"])
 
-with st.expander("Analysis summary", expanded=True):
-    st.dataframe(summary_df, use_container_width=True)
+with tab_aih:
+    with st.expander("Analysis summary", expanded=True):
+        st.dataframe(summary_df, use_container_width=True)
 
-pathway = st.selectbox("Select MIT severity pathway:", sorted(freq_df["pathway"].unique()))
+    pathway = st.selectbox("Select MIT severity pathway:", sorted(freq_df["pathway"].unique()))
 
-freq_pathway = freq_df[freq_df["pathway"] == pathway].copy()
-metrics_pathway = metrics_df[metrics_df["pathway"] == pathway].copy()
-curves_pathway = curves_df[curves_df["pathway"] == pathway].copy()
+    freq_pathway = freq_df[freq_df["pathway"] == pathway].copy()
+    metrics_pathway = metrics_df[metrics_df["pathway"] == pathway].copy()
+    curves_pathway = curves_df[curves_df["pathway"] == pathway].copy()
 
-metrics_pathway = metrics_pathway.sort_values("AIH", ascending=False)
-aih_series = metrics_pathway.set_index("harm_category")["AIH"]
+    metrics_pathway = metrics_pathway.sort_values("AIH", ascending=False)
+    aih_series = metrics_pathway.set_index("harm_category")["AIH"]
 
-st.markdown("### AIH by MIT Harm Category")
-st.dataframe(aih_series.rename("AIH"), use_container_width=True)
+    st.markdown("### AIH by MIT Harm Category")
+    st.dataframe(aih_series.rename("AIH"), use_container_width=True)
 
-st.markdown(f"### Lorenz Curves (AIH): Normalized Severity Rating Rank - {pathway}")
-st.plotly_chart(plot_mit_lorenz(curves_pathway, aih_series), use_container_width=True, key=f"mit_lorenz_{pathway}")
+    st.markdown(f"### Lorenz Curves (AIH): Normalized Severity Rating Rank - {pathway}")
+    st.plotly_chart(plot_mit_lorenz(curves_pathway, aih_series), use_container_width=True, key=f"mit_lorenz_{pathway}")
 
-with st.expander("Aggregated rating-frequency table used for AIH"):
-    st.dataframe(freq_pathway, use_container_width=True)
+    with st.expander("Aggregated rating-frequency table used for AIH"):
+        st.dataframe(freq_pathway, use_container_width=True)
 
-with st.expander("Inspect ordered rating shares used for the AIH curve"):
-    selected_category = st.selectbox("Select MIT harm category to inspect:", metrics_pathway["harm_category"])
-    debug_df = curves_pathway[curves_pathway["harm_category"] == selected_category].sort_values("rating")
-    st.dataframe(debug_df[["rating", "freq", "p_k", "F_k", "normalized_rank"]], use_container_width=True)
+    with st.expander("Inspect ordered rating shares used for the AIH curve"):
+        selected_category = st.selectbox("Select MIT harm category to inspect:", metrics_pathway["harm_category"])
+        debug_df = curves_pathway[curves_pathway["harm_category"] == selected_category].sort_values("rating")
+        st.dataframe(debug_df[["rating", "freq", "p_k", "F_k", "normalized_rank"]], use_container_width=True)
+
+with tab_zonoid:
+    zonoid_points, zonoid_summary = load_2pow5_by_category(BY_CATEGORY_DIR)
+    harm_categories = sorted(zonoid_points["analysis_scope"].unique())
+    selected_harm = st.selectbox("Select MIT harm category:", harm_categories, key="zonoid_harm_category")
+
+    st.plotly_chart(plot_2pow5_zonoids(zonoid_points, selected_harm), use_container_width=True, key=f"zonoid_2pow5_{selected_harm}")
+
+    st.markdown("### 2^5 calculation summary")
+    st.dataframe(
+        zonoid_summary[zonoid_summary["Analysis scope"] == selected_harm],
+        use_container_width=True,
+    )
+
+    st.markdown("### Subset-point data used in the plot")
+    selected_pair = st.selectbox(
+        "Select pathway pair data:",
+        [f"{first} vs {second}" for first, second in PATHWAY_PAIRS],
+        key="zonoid_pair_data",
+    )
+    subset_data = zonoid_points[
+        (zonoid_points["analysis_scope"] == selected_harm)
+        & (zonoid_points["pathway_pair"] == selected_pair)
+    ].copy()
+    st.dataframe(subset_data, use_container_width=True)
+
+
