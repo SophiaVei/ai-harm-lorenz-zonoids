@@ -20,6 +20,7 @@ The full MIT export and incident-level long table are intentionally not committe
 - `MIT/analyze_mit_ai_incidents.py`: preprocesses a local MIT export and computes ordinal AIH by harm category and pathway.
 - `MIT/generate_mit_lorenz_figures.py`: creates publication figures for the MIT Lorenz-type curves.
 - `MIT/compute_mit_zonoid.py`: computes the 3-pathway empirical Lorenz zonoid from severity-level frequency vectors across Direct, Indirect, and Inferred pathways. The zonoid uses severity levels 1--5 as the empirical observations, so each zonoid has `2^5 = 32` subset points.
+- `MIT/compute_mit_raw_pairwise_zonoid.py`: computes sampled pairwise empirical zonoids directly from raw incident-level severity vectors. Exact enumeration is infeasible at incident scale, so the script samples subsets across subset sizes.
 - `MIT/results/`: aggregate MIT frequency tables, AIH scores, and curve points used by the app.
 - `figures/`: generated PDF/PNG figures.
 - `MIT/results/plots/`: corrected severity-level zonoid points, hull summaries, 3D pathway projections, pairwise projections, simplex projections, and three true pairwise pathway zonoids: Direct--Indirect, Direct--Inferred, and Indirect--Inferred. The clearest pairwise visualization is `mit_zonoid_pairwise_2d_boundary_panels.pdf`, which shows the bivariate zonoid boundaries without 3D perspective clutter.
@@ -41,6 +42,7 @@ py -m pip install matplotlib scipy
 py MIT\analyze_mit_ai_incidents.py --input MIT\input.csv
 py MIT\generate_mit_lorenz_figures.py
 py MIT\compute_mit_zonoid.py
+py MIT\compute_mit_raw_pairwise_zonoid.py --input MIT\input.csv
 ```
 
 The AIH calculation treats MIT severity ratings as ordinal levels from 0 to 5. It aggregates `(pathway, harm category, rating, frequency)`, computes cumulative frequency shares and normalized severity-rank points, and calculates AIH as the area under the ordered Lorenz-type curve. The zonoid calculation then uses ratings 1--5 as the empirical severity-level observations; rating 0 is treated as the no/lowest-harm code and is not part of the 1--5 severity-level zonoid. The script computes both the full 3-pathway zonoid and three bivariate pairwise zonoids, each with `2^5 = 32` subset points.
