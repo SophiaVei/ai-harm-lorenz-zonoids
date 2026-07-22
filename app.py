@@ -193,21 +193,6 @@ def plot_2pow5_zonoids(points: pd.DataFrame, harm_category: str) -> go.Figure:
             col=idx,
         )
 
-        singleton = group[group["Size"] == 1]
-        fig.add_trace(
-            go.Scatter(
-                x=singleton[x_col],
-                y=singleton[y_col],
-                mode="text",
-                text=singleton["Severity levels"],
-                textposition="top right",
-                textfont=dict(size=11, color="#374151"),
-                showlegend=False,
-                hoverinfo="skip",
-            ),
-            row=1,
-            col=idx,
-        )
 
         fig.add_trace(
             go.Scatter(
@@ -229,13 +214,49 @@ def plot_2pow5_zonoids(points: pd.DataFrame, harm_category: str) -> go.Figure:
 
     fig.update_layout(
         title=f"Severity-level pairwise Lorenz zonoids (2^5): {harm_category}",
-        height=620,
+        height=590,
         legend=dict(orientation="h", yanchor="bottom", y=-0.18, xanchor="center", x=0.5),
         plot_bgcolor="white",
         margin=dict(l=40, r=40, t=80, b=100),
     )
     return fig
 
+
+
+def format_2pow5_subset_table(points: pd.DataFrame, harm_category: str, selected_pair: str) -> pd.DataFrame:
+    first, second = selected_pair.split(" vs ")
+    columns = [
+        "Size",
+        "Severity levels",
+        "Groups",
+        "Point of the Lorenz zonoid",
+        "population_share",
+        f"{first}_share",
+        f"{second}_share",
+        f"{first}_sum",
+        f"{first}_total",
+        f"{second}_sum",
+        f"{second}_total",
+    ]
+    subset = points[
+        (points["analysis_scope"] == harm_category)
+        & (points["pathway_pair"] == selected_pair)
+    ].copy()
+    subset = subset[columns].reset_index(drop=True)
+    subset.insert(0, "Subset row", range(1, len(subset) + 1))
+    return subset.rename(
+        columns={
+            "Severity levels": "Subset of severity levels",
+            "Point of the Lorenz zonoid": "Zonoid point",
+            "population_share": "Subset size / 5",
+            f"{first}_share": f"{first} frequency share",
+            f"{second}_share": f"{second} frequency share",
+            f"{first}_sum": f"{first} frequency sum",
+            f"{first}_total": f"{first} total frequency",
+            f"{second}_sum": f"{second} frequency sum",
+            f"{second}_total": f"{second} total frequency",
+        }
+    )
 
 freq_df, metrics_df, curves_df, summary_df = load_mit_results(RESULTS_DIR)
 tab_aih, tab_zonoid = st.tabs(["AIH pre-analysis", "2^5 pairwise zonoids"])
@@ -272,24 +293,29 @@ with tab_zonoid:
     harm_categories = sorted(zonoid_points["analysis_scope"].unique())
     selected_harm = st.selectbox("Select MIT harm category:", harm_categories, key="zonoid_harm_category")
 
+    st.caption(
+        "Each black dot is one subset of the five severity levels. The visible plot is the 2D projection; "
+        "hover over a dot to see the exact subset and zonoid point."
+    )
     st.plotly_chart(plot_2pow5_zonoids(zonoid_points, selected_harm), use_container_width=True, key=f"zonoid_2pow5_{selected_harm}")
 
     st.markdown("### 2^5 calculation summary")
     st.dataframe(
-        zonoid_summary[zonoid_summary["Analysis scope"] == selected_harm],
+        zonoid_summary[zonoid_summary["Analysis scope"] == selected_harm].reset_index(drop=True),
         use_container_width=True,
+        hide_index=True,
     )
 
     st.markdown("### Subset-point data used in the plot")
+    st.caption("This table has 32 rows for the selected harm category and pathway pair: one empty subset plus the 31 non-empty subsets of {1,2,3,4,5}.")
     selected_pair = st.selectbox(
         "Select pathway pair data:",
         [f"{first} vs {second}" for first, second in PATHWAY_PAIRS],
         key="zonoid_pair_data",
     )
-    subset_data = zonoid_points[
-        (zonoid_points["analysis_scope"] == selected_harm)
-        & (zonoid_points["pathway_pair"] == selected_pair)
-    ].copy()
-    st.dataframe(subset_data, use_container_width=True)
+    subset_data = format_2pow5_subset_table(zonoid_points, selected_harm, selected_pair)
+    st.dataframe(subset_data, use_container_width=True, hide_index=True)
+
+
 
 
