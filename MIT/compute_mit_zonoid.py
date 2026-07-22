@@ -378,17 +378,6 @@ def plot_pairwise_zonoid_3d(
         depthshade=False,
     )
 
-    singletons = points[points["subset_size"] == 1]
-    for _, row in singletons.iterrows():
-        ax.text(
-            row["population_share"],
-            row["x_share"],
-            row["y_share"],
-            f"  severity {row['severity_levels']}",
-            fontsize=10,
-            fontweight="bold",
-        )
-
     set_tight_axis_limits_3d(ax, coords)
     ax.set_xlabel("Population Share", fontsize=13, fontweight="bold", labelpad=10)
     ax.set_ylabel(x_label, fontsize=13, fontweight="bold", labelpad=10)
@@ -404,6 +393,75 @@ def plot_pairwise_zonoid_3d(
 
     fig.savefig(PLOTS_DIR / f"{output_prefix}.pdf", bbox_inches="tight")
     fig.savefig(PLOTS_DIR / f"{output_prefix}.png", dpi=300, bbox_inches="tight")
+    plt.close(fig)
+
+
+
+def plot_pairwise_zonoid_2d_panels(pairwise_points: pd.DataFrame) -> None:
+    pairs = [("Direct", "Indirect"), ("Direct", "Inferred"), ("Indirect", "Inferred")]
+    fig, axes = plt.subplots(3, 2, figsize=(13.5, 15.0))
+
+    for row_idx, pair in enumerate(pairs):
+        subset = pairwise_points[
+            (pairwise_points["zonoid_label"] == "All harm categories")
+            & (pairwise_points["pathway_x"] == pair[0])
+            & (pairwise_points["pathway_y"] == pair[1])
+        ].copy()
+        panel_specs = [
+            ("x_share", f"{pair[0]} Frequency Share"),
+            ("y_share", f"{pair[1]} Frequency Share"),
+        ]
+
+        for col_idx, (share_col, y_label) in enumerate(panel_specs):
+            ax = axes[row_idx, col_idx]
+            coords = subset[["population_share", share_col]].to_numpy()
+            try:
+                hull = ConvexHull(coords)
+            except QhullError:
+                hull = None
+
+            if hull is not None:
+                hull_coords = coords[hull.vertices]
+                hull_coords = np.vstack([hull_coords, hull_coords[0]])
+                ax.fill(hull_coords[:, 0], hull_coords[:, 1], color="#59A14F", alpha=0.18)
+                ax.plot(hull_coords[:, 0], hull_coords[:, 1], color="#111827", linewidth=2.0)
+
+            scatter = ax.scatter(
+                subset["population_share"],
+                subset[share_col],
+                c=subset["subset_size"],
+                cmap="viridis",
+                s=52,
+                edgecolor="#111827",
+                linewidth=0.35,
+                alpha=0.92,
+                zorder=3,
+            )
+
+            singletons = subset[subset["subset_size"] == 1]
+            for _, singleton in singletons.iterrows():
+                ax.annotate(
+                    f"s{singleton['severity_levels']}",
+                    (singleton["population_share"], singleton[share_col]),
+                    xytext=(5, 5),
+                    textcoords="offset points",
+                    fontsize=10,
+                    fontweight="bold",
+                )
+
+            set_tight_axis_limits_2d(ax, coords, pad_fraction=0.10)
+            ax.set_xlabel("Population Share of Severity Levels", fontsize=12, fontweight="bold")
+            ax.set_ylabel(y_label, fontsize=12, fontweight="bold")
+            ax.set_title(f"{pair[0]} vs {pair[1]}: {y_label}", fontsize=13, fontweight="bold")
+            ax.grid(True, color="#E5E7EB", linewidth=0.8)
+            ax.tick_params(labelsize=10)
+
+    cbar = fig.colorbar(scatter, ax=axes.ravel().tolist(), shrink=0.92, pad=0.015)
+    cbar.set_label("Subset Size", fontsize=12, fontweight="bold")
+    cbar.ax.tick_params(labelsize=10)
+    fig.suptitle("MIT Pairwise Lorenz Zonoids: 2D Boundary Views", fontsize=18, fontweight="bold", y=0.995)
+    fig.savefig(PLOTS_DIR / "mit_zonoid_pairwise_2d_boundary_panels.pdf", bbox_inches="tight")
+    fig.savefig(PLOTS_DIR / "mit_zonoid_pairwise_2d_boundary_panels.png", dpi=300, bbox_inches="tight")
     plt.close(fig)
 
 
@@ -537,6 +595,7 @@ def main() -> None:
     pairwise_points_df.to_csv(PLOTS_DIR / "mit_zonoid_pairwise_points_3d.csv", index=False)
     pd.DataFrame(pairwise_summaries).to_csv(PLOTS_DIR / "mit_zonoid_pairwise_summary.csv", index=False)
     plot_all_pairwise_zonoids(pairwise_points_df)
+    plot_pairwise_zonoid_2d_panels(pairwise_points_df)
 
     print(f"Wrote corrected zonoid outputs to {PLOTS_DIR}")
     print("Computed 32 subset points for the aggregate zonoid and 32 points for each pairwise zonoid.")

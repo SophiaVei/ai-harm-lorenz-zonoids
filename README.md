@@ -22,7 +22,7 @@ The full MIT export and incident-level long table are intentionally not committe
 - `MIT/compute_mit_zonoid.py`: computes the 3-pathway empirical Lorenz zonoid from severity-level frequency vectors across Direct, Indirect, and Inferred pathways. The zonoid uses severity levels 1--5 as the empirical observations, so each zonoid has `2^5 = 32` subset points.
 - `MIT/results/`: aggregate MIT frequency tables, AIH scores, and curve points used by the app.
 - `figures/`: generated PDF/PNG figures.
-- `MIT/results/plots/`: corrected severity-level zonoid points, hull summaries, 3D pathway projections, pairwise projections, simplex projections, and three true pairwise pathway zonoids: Direct--Indirect, Direct--Inferred, and Indirect--Inferred.
+- `MIT/results/plots/`: corrected severity-level zonoid points, hull summaries, 3D pathway projections, pairwise projections, simplex projections, and three true pairwise pathway zonoids: Direct--Indirect, Direct--Inferred, and Indirect--Inferred. The clearest pairwise visualization is `mit_zonoid_pairwise_2d_boundary_panels.pdf`, which shows the bivariate zonoid boundaries without 3D perspective clutter.
 - `requirements.txt`: minimal Streamlit Cloud runtime dependencies.
 
 ## Run the Streamlit app
