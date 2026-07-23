@@ -1,0 +1,51 @@
+harm_category,severity_level,direct,indirect,inferred
+Physical,1,1376,1423,1318
+Physical,2,41,38,112
+Physical,3,77,27,54
+Physical,4,4,4,9
+Physical,5,0,0,0
+Infrastructure,1,1483,1484,1472
+Infrastructure,2,6,6,13
+Infrastructure,3,4,2,6
+Infrastructure,4,1,0,1
+Infrastructure,5,0,0,0
+Property,1,1432,1469,1421
+Property,2,42,15,42
+Property,3,15,6,19
+Property,4,3,2,7
+Property,5,2,1,4
+Financial,1,1166,1320,788
+Financial,2,205,122,434
+Financial,3,82,35,212
+Financial,4,33,12,50
+Financial,5,10,3,13
+Environmental,1,1492,1488,1486
+Environmental,2,1,3,5
+Environmental,3,1,1,1
+Environmental,4,0,0,0
+Environmental,5,0,0,0
+Malicious Content,1,773,1205,812
+Malicious Content,2,528,187,471
+Malicious Content,3,133,57,126
+Malicious Content,4,62,45,86
+Malicious Content,5,0,0,0
+Differential Treatment,1,1089,1211,1006
+Differential Treatment,2,325,210,317
+Differential Treatment,3,77,68,153
+Differential Treatment,4,5,5,19
+Differential Treatment,5,0,0,0
+Civil Rights,1,1031,1168,798
+Civil Rights,2,367,246,489
+Civil Rights,3,64,59,145
+Civil Rights,4,34,21,65
+Civil Rights,5,0,0,0
+Democracy,1,1293,1275,1102
+Democracy,2,187,202,344
+Democracy,3,9,13,40
+Democracy,4,5,3,9
+Democracy,5,0,0,0
+Privacy,1,1136,1288,947
+Privacy,2,226,123,298
+Privacy,3,73,53,148
+Privacy,4,59,30,101
+Privacy,5,1,0,2

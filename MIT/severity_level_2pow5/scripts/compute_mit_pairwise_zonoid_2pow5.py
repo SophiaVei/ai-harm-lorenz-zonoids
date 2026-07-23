@@ -18,11 +18,15 @@ BY_CATEGORY_PLOTS_DIR = BY_CATEGORY_DIR / "plots"
 WORKBOOK = RESULTS_DIR / "mit_pairwise_zonoid_2pow5_tables.xlsx"
 POINTS_CSV = RESULTS_DIR / "mit_pairwise_zonoid_2pow5_points.csv"
 SUMMARY_CSV = RESULTS_DIR / "mit_pairwise_zonoid_2pow5_summary.csv"
-PLOT_PDF = PLOTS_DIR / "mit_pairwise_zonoid_2pow5_boundary_panels.pdf"
-PLOT_PNG = PLOTS_DIR / "mit_pairwise_zonoid_2pow5_boundary_panels.png"
+PLOT_PDF = PLOTS_DIR / "mit_pairwise_zonoid_2pow5_univariate_boundary_panels.pdf"
+PLOT_PNG = PLOTS_DIR / "mit_pairwise_zonoid_2pow5_univariate_boundary_panels.png"
+FREQUENCY_TABLES_XLSX = RESULTS_DIR / "mit_severity_level_frequency_by_harm_category.xlsx"
+FREQUENCY_TABLES_CSV = RESULTS_DIR / "mit_severity_level_frequency_by_harm_category.csv"
+UNIVARIATE_POINTS_CSV = RESULTS_DIR / "mit_pairwise_zonoid_2pow5_univariate_points.csv"
 BY_CATEGORY_WORKBOOK = BY_CATEGORY_DIR / "mit_pairwise_zonoid_2pow5_by_harm_category_tables.xlsx"
 BY_CATEGORY_POINTS_CSV = BY_CATEGORY_DIR / "mit_pairwise_zonoid_2pow5_by_harm_category_points.csv"
 BY_CATEGORY_SUMMARY_CSV = BY_CATEGORY_DIR / "mit_pairwise_zonoid_2pow5_by_harm_category_summary.csv"
+BY_CATEGORY_UNIVARIATE_POINTS_CSV = BY_CATEGORY_DIR / "mit_pairwise_zonoid_2pow5_by_harm_category_univariate_points.csv"
 
 HARM_DIMENSIONS = [
     "Physical",
@@ -88,6 +92,22 @@ def severity_level_frequency_pairs(
             cols = [f"{harm}_Severity_{pathway}" for harm in harms]
             values = raw[cols].apply(pd.to_numeric, errors="coerce")
             row[pathway] = int((values == severity).sum().sum())
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def severity_level_frequency_table(
+    raw: pd.DataFrame,
+    harm_dimension: str | None = None,
+) -> pd.DataFrame:
+    rows = []
+    harms = [harm_dimension] if harm_dimension else HARM_DIMENSIONS
+    for severity in SEVERITY_LEVELS:
+        row = {"severity_level": severity}
+        for pathway in ["Direct", "Indirect", "Inferred"]:
+            cols = [f"{harm}_Severity_{pathway}" for harm in harms]
+            values = raw[cols].apply(pd.to_numeric, errors="coerce")
+            row[pathway.lower()] = int((values == severity).sum().sum())
         rows.append(row)
     return pd.DataFrame(rows)
 
@@ -158,44 +178,82 @@ def convex_hull_2d(coords: np.ndarray) -> np.ndarray:
     return np.array(lower[:-1] + upper[:-1])
 
 
-def plot(points: pd.DataFrame, output_pdf: Path, output_png: Path, title: str) -> None:
-    fig, axes = plt.subplots(1, 3, figsize=(15.5, 5.1), constrained_layout=True)
-    for ax, pair in zip(axes, PATHWAY_PAIRS):
+def univariate_points(points: pd.DataFrame) -> pd.DataFrame:
+    rows = []
+    for pair in PATHWAY_PAIRS:
         first, second = pair
-        subset = points[points["pathway_pair"] == f"{first} vs {second}"]
-        x_col = f"{first}_share"
-        y_col = f"{second}_share"
-        coords = subset[[x_col, y_col]].to_numpy(float)
+        pair_name = f"{first} vs {second}"
+        group = points[points["pathway_pair"] == pair_name]
+        for pathway in pair:
+            share_col = f"{pathway}_share"
+            sum_col = f"{pathway}_sum"
+            total_col = f"{pathway}_total"
+            for _, row in group.iterrows():
+                rows.append(
+                    {
+                        "analysis_scope": row["analysis_scope"],
+                        "pathway_pair": pair_name,
+                        "view_pathway": pathway,
+                        "Size": int(row["Size"]),
+                        "Severity levels": row["Severity levels"],
+                        "Groups": row["Groups"],
+                        "population_share": float(row["population_share"]),
+                        "frequency_share": float(row[share_col]),
+                        "frequency_sum": int(row[sum_col]),
+                        "total_frequency": int(row[total_col]),
+                    }
+                )
+    return pd.DataFrame(rows)
+
+
+def plot(points: pd.DataFrame, output_pdf: Path, output_png: Path, title: str) -> None:
+    uni = univariate_points(points)
+    panels = [
+        ("Direct vs Indirect", "Direct"),
+        ("Direct vs Indirect", "Indirect"),
+        ("Direct vs Inferred", "Direct"),
+        ("Direct vs Inferred", "Inferred"),
+        ("Indirect vs Inferred", "Indirect"),
+        ("Indirect vs Inferred", "Inferred"),
+    ]
+    fig, axes = plt.subplots(3, 2, figsize=(13.5, 16), constrained_layout=True)
+    axes = axes.ravel()
+    for ax, (pair_name, pathway) in zip(axes, panels):
+        subset = uni[(uni["pathway_pair"] == pair_name) & (uni["view_pathway"] == pathway)].copy()
+        coords = subset[["population_share", "frequency_share"]].to_numpy(float)
         hull = convex_hull_2d(coords)
+        pair = tuple(pair_name.split(" vs "))
         color = COLORS[pair]
         if len(hull):
             closed = np.vstack([hull, hull[0]])
-            ax.fill(closed[:, 0], closed[:, 1], color=color, alpha=0.18, label="2^5 boundary")
-            ax.plot(closed[:, 0], closed[:, 1], color=color, linewidth=2.5)
-        ax.scatter(
-            subset[x_col],
-            subset[y_col],
-            s=42,
-            color="#111827",
-            alpha=0.8,
-            edgecolor="white",
-            linewidth=0.5,
-            label="subset point",
+            ax.fill(closed[:, 0], closed[:, 1], color=color, alpha=0.16, label="2^5 boundary")
+            ax.plot(closed[:, 0], closed[:, 1], color="#172033", linewidth=2.2)
+        scatter = ax.scatter(
+            subset["population_share"],
+            subset["frequency_share"],
+            c=subset["Size"],
+            cmap="viridis",
+            s=44,
+            alpha=0.86,
+            edgecolor="#172033",
+            linewidth=0.35,
+            vmin=0,
+            vmax=5,
         )
-        for _, row in subset[subset["Size"] == 1].iterrows():
-            ax.annotate(row["Severity levels"], (row[x_col], row[y_col]), xytext=(4, 3), textcoords="offset points", fontsize=8)
-        ax.plot([0, 1], [0, 1], linestyle="--", color="#6b7280", linewidth=1.1, label="Equality line")
+        singletons = subset[subset["Size"] == 1]
+        for _, row in singletons.iterrows():
+            label = "s" + str(row["Severity levels"]).strip("{}").replace(",", "")
+            ax.annotate(label, (row["population_share"], row["frequency_share"]), xytext=(5, 3), textcoords="offset points", fontsize=9, fontweight="bold")
+        ax.set_title(f"{pair_name}: {pathway} frequency share", fontsize=13, fontweight="bold")
+        ax.set_xlabel("Population share of severity levels", fontsize=11, fontweight="bold")
+        ax.set_ylabel(f"{pathway} frequency share", fontsize=11, fontweight="bold")
         ax.set_xlim(-0.03, 1.03)
-        ax.set_ylim(-0.03, 1.03)
-        ax.set_aspect("equal", adjustable="box")
+        ax.set_ylim(-0.10, 1.10)
         ax.grid(True, color="#e5e7eb", linewidth=0.8)
-        ax.set_title(f"{first} vs {second}", fontsize=15, fontweight="bold")
-        ax.set_xlabel(f"{first} frequency share", fontsize=13, fontweight="bold")
-        ax.set_ylabel(f"{second} frequency share", fontsize=13, fontweight="bold")
-        ax.tick_params(labelsize=11)
-    handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="lower center", ncol=3, frameon=False, fontsize=12, bbox_to_anchor=(0.5, -0.07))
-    fig.suptitle(title, fontsize=18, fontweight="bold")
+        ax.tick_params(labelsize=10)
+    cbar = fig.colorbar(scatter, ax=axes, shrink=0.72, pad=0.02)
+    cbar.set_label("Subset size", fontsize=12, fontweight="bold")
+    fig.suptitle(title, fontsize=20, fontweight="bold")
     output_pdf.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(output_pdf, bbox_inches="tight")
     fig.savefig(output_png, dpi=300, bbox_inches="tight")
@@ -241,21 +299,29 @@ def write_pooled_outputs(raw: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]
         for name, frame in sheets.items():
             frame.to_excel(writer, sheet_name=name[:31], index=False)
     points.to_csv(POINTS_CSV, index=False)
+    univariate_points(points).to_csv(UNIVARIATE_POINTS_CSV, index=False)
     summary.to_csv(SUMMARY_CSV, index=False)
-    plot(points, PLOT_PDF, PLOT_PNG, "MIT severity-level pairwise Lorenz zonoid projections (2^5)")
+    plot(points, PLOT_PDF, PLOT_PNG, "MIT Pairwise Lorenz Zonoids: univariate 2^5 boundary views")
     return points, summary
 
 
 def write_by_category_outputs(raw: pd.DataFrame) -> None:
     BY_CATEGORY_DIR.mkdir(parents=True, exist_ok=True)
     all_points = []
+    all_univariate = []
     all_summary = []
-    with pd.ExcelWriter(BY_CATEGORY_WORKBOOK, engine="openpyxl") as writer:
+    frequency_rows = []
+    with pd.ExcelWriter(BY_CATEGORY_WORKBOOK, engine="openpyxl") as writer, pd.ExcelWriter(FREQUENCY_TABLES_XLSX, engine="openpyxl") as freq_writer:
         for harm in HARM_DIMENSIONS:
             label = label_harm(harm)
             code = CATEGORY_CODES[label]
+            freq_table = severity_level_frequency_table(raw, harm)
+            freq_table.insert(0, "harm_category", label)
+            frequency_rows.append(freq_table)
+            freq_table.to_excel(freq_writer, sheet_name=code[:31], index=False)
             sheets, points, summary = compute_case(raw, label, harm)
             all_points.append(points)
+            all_univariate.append(univariate_points(points))
             all_summary.append(summary)
             for name, frame in sheets.items():
                 frame.to_excel(writer, sheet_name=f"{code}_{name}"[:31], index=False)
@@ -266,7 +332,9 @@ def write_by_category_outputs(raw: pd.DataFrame) -> None:
                 f"MIT severity-level pairwise zonoid (2^5): {label}",
             )
     pd.concat(all_points, ignore_index=True).to_csv(BY_CATEGORY_POINTS_CSV, index=False)
+    pd.concat(all_univariate, ignore_index=True).to_csv(BY_CATEGORY_UNIVARIATE_POINTS_CSV, index=False)
     pd.concat(all_summary, ignore_index=True).to_csv(BY_CATEGORY_SUMMARY_CSV, index=False)
+    pd.concat(frequency_rows, ignore_index=True).to_csv(FREQUENCY_TABLES_CSV, index=False)
 
 
 def parse_args() -> argparse.Namespace:
