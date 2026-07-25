@@ -27,6 +27,10 @@ BY_CATEGORY_WORKBOOK = BY_CATEGORY_DIR / "mit_pairwise_zonoid_2pow5_by_harm_cate
 BY_CATEGORY_POINTS_CSV = BY_CATEGORY_DIR / "mit_pairwise_zonoid_2pow5_by_harm_category_points.csv"
 BY_CATEGORY_SUMMARY_CSV = BY_CATEGORY_DIR / "mit_pairwise_zonoid_2pow5_by_harm_category_summary.csv"
 BY_CATEGORY_UNIVARIATE_POINTS_CSV = BY_CATEGORY_DIR / "mit_pairwise_zonoid_2pow5_by_harm_category_univariate_points.csv"
+CONCENTRATION_INDICES_XLSX = RESULTS_DIR / "mit_concentration_indices_4_1_4_3_4_4.xlsx"
+CONCENTRATION_INDICES_CSV = RESULTS_DIR / "mit_concentration_indices_4_1_4_3_4_4.csv"
+CONCENTRATION_INDICES_PLOT_PDF = PLOTS_DIR / "mit_concentration_indices_4_3_4_4_by_harm_category.pdf"
+CONCENTRATION_INDICES_PLOT_PNG = PLOTS_DIR / "mit_concentration_indices_4_3_4_4_by_harm_category.png"
 
 HARM_DIMENSIONS = [
     "Physical",
@@ -206,6 +210,127 @@ def univariate_points(points: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+
+def distance_gini_4_1(matrix: np.ndarray) -> float:
+    values = np.asarray(matrix, dtype=float)
+    n, d = values.shape
+    total = 0.0
+    for i in range(n):
+        for j in range(n):
+            total += float(np.linalg.norm(values[i] - values[j]))
+    return total / (2 * n * n * d)
+
+
+def relative_distance_gini_4_3(matrix: np.ndarray) -> float:
+    values = np.asarray(matrix, dtype=float)
+    n, d = values.shape
+    means = values.mean(axis=0)
+    if np.any(means == 0):
+        return np.nan
+    total = 0.0
+    for i in range(n):
+        for j in range(n):
+            total += float(np.sqrt((((values[i] - values[j]) ** 2) / (means ** 2)).sum()))
+    return total / (2 * d * n * n)
+
+
+def volume_gini_4_4(matrix: np.ndarray) -> float:
+    values = np.asarray(matrix, dtype=float)
+    n, d = values.shape
+    total = 0.0
+    for s in range(1, d + 1):
+        subtotal = 0.0
+        for row_idx in combinations(range(n), s + 1):
+            for col_idx in combinations(range(d), s):
+                det_matrix = np.ones((s + 1, s + 1), dtype=float)
+                det_matrix[:, 1:] = values[np.ix_(row_idx, col_idx)]
+                subtotal += abs(float(np.linalg.det(det_matrix)))
+        total += subtotal / (n ** (s + 1))
+    return total / ((2 ** d) - 1)
+
+
+def concentration_index_rows(freq: pd.DataFrame, label: str) -> list[dict[str, object]]:
+    rows = []
+    specs = [
+        ("Direct-Indirect pair", ["direct", "indirect"]),
+        ("Direct-Inferred pair", ["direct", "inferred"]),
+        ("Indirect-Inferred pair", ["indirect", "inferred"]),
+        ("Direct-Indirect-Inferred", ["direct", "indirect", "inferred"]),
+    ]
+    for matrix_label, cols in specs:
+        matrix = freq[cols].to_numpy(dtype=float)
+        rows.append(
+            {
+                "analysis_scope": label,
+                "matrix": matrix_label,
+                "n_severity_levels": matrix.shape[0],
+                "d_pathways": matrix.shape[1],
+                "pathways": ", ".join(cols),
+                "formula_4_1_absolute_distance_gini": distance_gini_4_1(matrix),
+                "formula_4_3_relative_distance_gini": relative_distance_gini_4_3(matrix),
+                "formula_4_4_volume_gini": volume_gini_4_4(matrix),
+                "input_note": "Rows are severity levels 1-5; columns are pathway frequency counts.",
+            }
+        )
+    return rows
+
+
+def write_concentration_index_outputs(raw: pd.DataFrame) -> pd.DataFrame:
+    rows = []
+    pooled = severity_level_frequency_table(raw)
+    rows.extend(concentration_index_rows(pooled, "All harm categories"))
+    for harm in HARM_DIMENSIONS:
+        label = label_harm(harm)
+        freq = severity_level_frequency_table(raw, harm)
+        rows.extend(concentration_index_rows(freq, label))
+
+    indices = pd.DataFrame(rows)
+    indices.to_csv(CONCENTRATION_INDICES_CSV, index=False)
+    three_pathway = indices[indices["matrix"] == "Direct-Indirect-Inferred"].copy()
+    ranked_three_pathway = three_pathway[three_pathway["analysis_scope"] != "All harm categories"].sort_values(
+        "formula_4_3_relative_distance_gini", ascending=False
+    )
+    recommended = ranked_three_pathway[
+        [
+            "analysis_scope",
+            "n_severity_levels",
+            "d_pathways",
+            "formula_4_3_relative_distance_gini",
+            "formula_4_4_volume_gini",
+            "formula_4_1_absolute_distance_gini",
+        ]
+    ]
+    with pd.ExcelWriter(CONCENTRATION_INDICES_XLSX, engine="openpyxl") as writer:
+        indices.to_excel(writer, sheet_name="all_indices", index=False)
+        three_pathway.to_excel(writer, sheet_name="three_pathway", index=False)
+        ranked_three_pathway.to_excel(writer, sheet_name="ranked_three_pathway", index=False)
+        recommended.to_excel(writer, sheet_name="recommended_4_3_4_4", index=False)
+        indices[indices["matrix"] != "Direct-Indirect-Inferred"].to_excel(writer, sheet_name="pairwise", index=False)
+
+    plot_indices = indices[
+        (indices["analysis_scope"] != "All harm categories")
+        & (indices["matrix"] == "Direct-Indirect-Inferred")
+    ].copy()
+    plot_indices = plot_indices.sort_values("formula_4_3_relative_distance_gini", ascending=False)
+    fig, axes = plt.subplots(1, 2, figsize=(14, 6), constrained_layout=True)
+    axes[0].barh(plot_indices["analysis_scope"], plot_indices["formula_4_3_relative_distance_gini"], color="#2f80ed")
+    axes[0].invert_yaxis()
+    axes[0].set_title("Formula 4.3: relative distance-Gini", fontsize=13, fontweight="bold")
+    axes[0].set_xlabel("Index value")
+    axes[0].grid(axis="x", color="#e5e7eb")
+    axes[1].barh(plot_indices["analysis_scope"], plot_indices["formula_4_4_volume_gini"], color="#f2994a")
+    axes[1].invert_yaxis()
+    axes[1].set_title("Formula 4.4: volume-Gini", fontsize=13, fontweight="bold")
+    axes[1].set_xlabel("Index value")
+    axes[1].grid(axis="x", color="#e5e7eb")
+    fig.suptitle("MIT concentration indices by harm category, 5 severity levels x 3 pathways", fontsize=16, fontweight="bold")
+    PLOTS_DIR.mkdir(parents=True, exist_ok=True)
+    fig.savefig(CONCENTRATION_INDICES_PLOT_PDF, bbox_inches="tight")
+    fig.savefig(CONCENTRATION_INDICES_PLOT_PNG, dpi=300, bbox_inches="tight")
+    plt.close(fig)
+    return indices
+
+
 def plot(points: pd.DataFrame, output_pdf: Path, output_png: Path, title: str) -> None:
     uni = univariate_points(points)
     panels = [
@@ -353,8 +478,10 @@ def main() -> None:
     raw = load_raw(input_csv)
     write_pooled_outputs(raw)
     write_by_category_outputs(raw)
+    write_concentration_index_outputs(raw)
     print(WORKBOOK)
     print(BY_CATEGORY_WORKBOOK)
+    print(CONCENTRATION_INDICES_XLSX)
     print(PLOT_PDF)
     print(BY_CATEGORY_PLOTS_DIR)
 

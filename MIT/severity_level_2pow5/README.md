@@ -60,3 +60,23 @@ Small example workbooks:
 A label such as `{1}` is a singleton subset containing only severity level 1. A label such as `{1,3,4,5}` is a four-level subset containing severity levels 1, 3, 4, and 5. These labels appear because `2^5` means all possible subsets of the five severity-level observations. The plots label only singleton subsets as `s1`, `s2`, etc. to reduce visual clutter, but the Excel tables and CSV files include all subsets.
 
 This is not the same object as the fully raw observation-level zonoid, where `n` would be the number of raw incident-harm pathway pairs.
+
+## Concentration indices
+
+The script also computes the empirical concentration indices requested from the paper formulas 4.1, 4.3, and 4.4. These are calculated on the severity-level frequency matrices used for the 2^5 construction. For each harm category, the main matrix has five rows for severity levels 1-5 and three columns for the Direct, Indirect, and Inferred pathway frequencies. Pairwise 5 x 2 matrices are included as supporting outputs because they correspond to the pairwise zonoid figures.
+
+Outputs:
+
+- `results/mit_concentration_indices_4_1_4_3_4_4.xlsx`
+- `results/mit_concentration_indices_4_1_4_3_4_4.csv`
+- `results/plots/mit_concentration_indices_4_3_4_4_by_harm_category.pdf`
+- `results/plots/mit_concentration_indices_4_3_4_4_by_harm_category.png`
+
+Workbook sheets:
+
+- `all_indices`: all pooled, by-category, pairwise, and three-pathway calculations.
+- `three_pathway`: the 5 x 3 Direct-Indirect-Inferred calculations.
+- `ranked_three_pathway`: harm categories ranked by formula 4.3.
+- `recommended_4_3_4_4`: compact table with formulas 4.3 and 4.4 first, plus 4.1 as the absolute comparison.
+- `pairwise`: the 5 x 2 pairwise calculations.
+
