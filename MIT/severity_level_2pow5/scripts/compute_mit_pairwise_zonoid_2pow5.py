@@ -283,9 +283,18 @@ def concentration_index_rows(freq: pd.DataFrame, label: str) -> list[dict[str, o
     ]
     for matrix_label, cols in specs:
         matrix = freq[cols].to_numpy(dtype=float)
-        raw_volume = volume_gini_4_4(matrix)
-        bound_first = volume_gini_bound_4_6_first(matrix)
-        bound_last = volume_gini_bound_4_6_last(matrix)
+        column_totals = matrix.sum(axis=0)
+        share_matrix = np.divide(
+            matrix,
+            column_totals,
+            out=np.zeros_like(matrix, dtype=float),
+            where=column_totals != 0,
+        )
+        raw_count_volume = volume_gini_4_4(matrix)
+        raw_count_bound_last = volume_gini_bound_4_6_last(matrix)
+        share_volume = volume_gini_4_4(share_matrix)
+        share_bound_first = volume_gini_bound_4_6_first(share_matrix)
+        share_bound_last = volume_gini_bound_4_6_last(share_matrix)
         rows.append(
             {
                 "analysis_scope": label,
@@ -295,11 +304,14 @@ def concentration_index_rows(freq: pd.DataFrame, label: str) -> list[dict[str, o
                 "pathways": ", ".join(cols),
                 "formula_4_1_absolute_distance_gini": distance_gini_4_1(matrix),
                 "formula_4_3_relative_distance_gini": relative_distance_gini_4_3(matrix),
-                "formula_4_4_volume_gini_raw": raw_volume,
-                "formula_4_4_bound_4_6_first": bound_first,
-                "formula_4_4_bound_4_6_last": bound_last,
-                "formula_4_4_corrected_by_4_6_last_bound": safe_divide(raw_volume, bound_last),
-                "input_note": "Rows are severity levels 1-5; columns are pathway frequency counts. Formula 4.4 is corrected using the last bound in formula 4.6.",
+                "formula_4_4_volume_gini_on_frequency_shares": share_volume,
+                "formula_4_4_bound_4_6_first_on_frequency_shares": share_bound_first,
+                "formula_4_4_bound_4_6_last_on_frequency_shares": share_bound_last,
+                "formula_4_4_corrected_by_4_6_last_bound": safe_divide(share_volume, share_bound_last),
+                "audit_formula_4_4_volume_gini_on_raw_counts": raw_count_volume,
+                "audit_formula_4_4_last_bound_on_raw_counts": raw_count_bound_last,
+                "audit_formula_4_4_corrected_on_raw_counts": safe_divide(raw_count_volume, raw_count_bound_last),
+                "input_note": "Rows are severity levels 1-5. Formula 4.3 uses frequency counts and is scale invariant; formula 4.4 is computed on column-normalized frequency shares, matching the Lorenz zonoid coordinates, and corrected using the last bound in formula 4.6. Raw-count 4.4 is retained only as an audit column.",
             }
         )
     return rows
@@ -327,8 +339,8 @@ def write_concentration_index_outputs(raw: pd.DataFrame) -> pd.DataFrame:
             "d_pathways",
             "formula_4_3_relative_distance_gini",
             "formula_4_4_corrected_by_4_6_last_bound",
-            "formula_4_4_volume_gini_raw",
-            "formula_4_4_bound_4_6_last",
+            "formula_4_4_volume_gini_on_frequency_shares",
+            "formula_4_4_bound_4_6_last_on_frequency_shares",
             "formula_4_1_absolute_distance_gini",
         ]
     ]
