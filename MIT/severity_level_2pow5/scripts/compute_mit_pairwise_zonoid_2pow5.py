@@ -249,6 +249,30 @@ def volume_gini_4_4(matrix: np.ndarray) -> float:
     return total / ((2 ** d) - 1)
 
 
+def volume_gini_bound_4_6_first(matrix: np.ndarray) -> float:
+    values = np.asarray(matrix, dtype=float)
+    _, d = values.shape
+    means = values.mean(axis=0)
+    total = 0.0
+    for size in range(1, d + 1):
+        for cols in combinations(range(d), size):
+            total += float(np.prod(means[list(cols)]))
+    return total / ((2 ** d) - 1)
+
+
+def volume_gini_bound_4_6_last(matrix: np.ndarray) -> float:
+    values = np.asarray(matrix, dtype=float)
+    _, d = values.shape
+    max_mean = float(values.mean(axis=0).max())
+    return (((max_mean + 1) ** d) - 1) / ((2 ** d) - 1)
+
+
+def safe_divide(numerator: float, denominator: float) -> float:
+    if denominator == 0 or np.isnan(denominator):
+        return np.nan
+    return numerator / denominator
+
+
 def concentration_index_rows(freq: pd.DataFrame, label: str) -> list[dict[str, object]]:
     rows = []
     specs = [
@@ -259,6 +283,9 @@ def concentration_index_rows(freq: pd.DataFrame, label: str) -> list[dict[str, o
     ]
     for matrix_label, cols in specs:
         matrix = freq[cols].to_numpy(dtype=float)
+        raw_volume = volume_gini_4_4(matrix)
+        bound_first = volume_gini_bound_4_6_first(matrix)
+        bound_last = volume_gini_bound_4_6_last(matrix)
         rows.append(
             {
                 "analysis_scope": label,
@@ -268,8 +295,11 @@ def concentration_index_rows(freq: pd.DataFrame, label: str) -> list[dict[str, o
                 "pathways": ", ".join(cols),
                 "formula_4_1_absolute_distance_gini": distance_gini_4_1(matrix),
                 "formula_4_3_relative_distance_gini": relative_distance_gini_4_3(matrix),
-                "formula_4_4_volume_gini": volume_gini_4_4(matrix),
-                "input_note": "Rows are severity levels 1-5; columns are pathway frequency counts.",
+                "formula_4_4_volume_gini_raw": raw_volume,
+                "formula_4_4_bound_4_6_first": bound_first,
+                "formula_4_4_bound_4_6_last": bound_last,
+                "formula_4_4_corrected_by_4_6_last_bound": safe_divide(raw_volume, bound_last),
+                "input_note": "Rows are severity levels 1-5; columns are pathway frequency counts. Formula 4.4 is corrected using the last bound in formula 4.6.",
             }
         )
     return rows
@@ -296,7 +326,9 @@ def write_concentration_index_outputs(raw: pd.DataFrame) -> pd.DataFrame:
             "n_severity_levels",
             "d_pathways",
             "formula_4_3_relative_distance_gini",
-            "formula_4_4_volume_gini",
+            "formula_4_4_corrected_by_4_6_last_bound",
+            "formula_4_4_volume_gini_raw",
+            "formula_4_4_bound_4_6_last",
             "formula_4_1_absolute_distance_gini",
         ]
     ]
@@ -318,11 +350,13 @@ def write_concentration_index_outputs(raw: pd.DataFrame) -> pd.DataFrame:
     axes[0].set_title("Formula 4.3: relative distance-Gini", fontsize=13, fontweight="bold")
     axes[0].set_xlabel("Index value")
     axes[0].grid(axis="x", color="#e5e7eb")
-    axes[1].barh(plot_indices["analysis_scope"], plot_indices["formula_4_4_volume_gini"], color="#f2994a")
+    axes[1].barh(plot_indices["analysis_scope"], plot_indices["formula_4_4_corrected_by_4_6_last_bound"], color="#f2994a")
     axes[1].invert_yaxis()
-    axes[1].set_title("Formula 4.4: volume-Gini", fontsize=13, fontweight="bold")
-    axes[1].set_xlabel("Index value")
+    axes[1].set_title("Formula 4.4: corrected volume-Gini", fontsize=13, fontweight="bold")
+    axes[1].set_xlabel("Corrected index value")
     axes[1].grid(axis="x", color="#e5e7eb")
+    axes[0].set_xlim(0, 1)
+    axes[1].set_xlim(0, 1)
     fig.suptitle("MIT concentration indices by harm category, 5 severity levels x 3 pathways", fontsize=16, fontweight="bold")
     PLOTS_DIR.mkdir(parents=True, exist_ok=True)
     fig.savefig(CONCENTRATION_INDICES_PLOT_PDF, bbox_inches="tight")

@@ -63,7 +63,7 @@ This is not the same object as the fully raw observation-level zonoid, where `n`
 
 ## Concentration indices
 
-The script also computes the empirical concentration indices requested from the paper formulas 4.1, 4.3, and 4.4. These are calculated on the severity-level frequency matrices used for the 2^5 construction. For each harm category, the main matrix has five rows for severity levels 1-5 and three columns for the Direct, Indirect, and Inferred pathway frequencies. Pairwise 5 x 2 matrices are included as supporting outputs because they correspond to the pairwise zonoid figures.
+The script also computes the empirical concentration indices requested from the paper formulas 4.1, 4.3, and 4.4. These are calculated on the severity-level frequency matrices used for the 2^5 construction. For each harm category, the main matrix has five rows for severity levels 1-5 and three columns for the Direct, Indirect, and Inferred pathway frequencies. Pairwise 5 x 2 matrices are included as supporting outputs because they correspond to the pairwise zonoid figures. Following the bounds added to the paper, formula 4.3 is used directly, while formula 4.4 is reported both as the raw volume-Gini and as a corrected value divided by the last upper bound in formula 4.6.
 
 Outputs:
 
@@ -77,6 +77,6 @@ Workbook sheets:
 - `all_indices`: all pooled, by-category, pairwise, and three-pathway calculations.
 - `three_pathway`: the 5 x 3 Direct-Indirect-Inferred calculations.
 - `ranked_three_pathway`: harm categories ranked by formula 4.3.
-- `recommended_4_3_4_4`: compact table with formulas 4.3 and 4.4 first, plus 4.1 as the absolute comparison.
+- `recommended_4_3_4_4`: compact table with formula 4.3, corrected formula 4.4, raw formula 4.4, the 4.6 bound used for correction, and formula 4.1 as the absolute comparison.
 - `pairwise`: the 5 x 2 pairwise calculations.
 
