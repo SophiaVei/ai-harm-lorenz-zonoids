@@ -83,16 +83,3 @@ python MIT/severity_level_2pow5/scripts/compute_mit_pairwise_zonoid_2pow5.py --i
 The scripts write AIH tables to `MIT/results/`, generated AIH figures to
 `MIT/`, and zonoid and concentration outputs to
 `MIT/severity_level_2pow5/results/`.
-
-## Citation
-
-```bibtex
-@misc{giudici2026lorenzzonoids,
-  title         = {Measuring {AI} Harms with Multidimensional {Lorenz} Zonoids},
-  author        = {Giudici, Paolo and Sarabia, Jos{\'e} Mar{\'i}a and Vei, Sofia},
-  year          = {2026},
-  eprint        = {2609.16004},
-  archivePrefix = {arXiv},
-  doi           = {10.48550/arXiv.2609.16004}
-}
-```
