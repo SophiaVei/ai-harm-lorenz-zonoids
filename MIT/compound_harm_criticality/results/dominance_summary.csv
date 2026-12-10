@@ -1,6 +1,0 @@
-relation,incident_pair_count,share_of_all_unordered_pairs
-A dominates B,898922,0.8070926163023511
-B dominates A,0,0.0
-incomparable,83374,0.07485692840045323
-same threshold profile,131482,0.11805045529719567
-strictly dominance-comparable (combined),898922,0.8070926163023511

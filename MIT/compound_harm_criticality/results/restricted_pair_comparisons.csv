@@ -1,4 +1,0 @@
-sample,n_incidents,n_unordered_pairs,dominance_comparable_share,incomparable_share,same_profile_share
-All complete incidents,1493,1113778,0.8070926163023511,0.07485692840045323,0.11805045529719567
-At least one Substantial harm (c3 >= 1),487,118341,0.710277925655521,0.2195688730025942,0.0701532013418849
-At least one Severe harm (c4 >= 1),167,13861,0.7541302936296083,0.1893081307264988,0.056561575643892935

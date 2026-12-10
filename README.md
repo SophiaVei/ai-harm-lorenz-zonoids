@@ -1,22 +1,19 @@
-# MIT Zonoid and Compound-Harm Analysis
+# MIT Severity-Level Lorenz Zonoids
 
 Standalone analysis of the MIT AI Incident Tracker export dated 10 June 2026.
-The repository contains three connected, reproducible components:
+The paper's workflow has two parts:
 
 1. an ordinal AIH pre-analysis used by the first Streamlit tab;
-2. the accepted severity-level `2^5` pairwise Lorenz-zonoid analysis; and
-3. the incident-level compound-harm criticality analysis.
+2. the severity-level `2^5` pairwise Lorenz-zonoid analysis and concentration indices.
 
-The superseded raw-observation pairwise-zonoid branch has been removed.
+The later incident-level experiments are in a separate repository.
+[MIT_compound_harm_criticality](https://github.com/SophiaVei/MIT_compound_harm_criticality)
 
 ## Data visibility
 
 The Streamlit app exposes aggregate inputs and results only. It does not show
 the full MIT export. To regenerate analyses locally, place the export at
 `MIT/input.csv`; this path is ignored by Git.
-
-The compound-harm result files contain only the incident fields required for
-the calculations and audit, not the complete raw descriptions and source text.
 
 ## Repository structure
 
@@ -29,9 +26,6 @@ the calculations and audit, not the complete raw descriptions and source text.
 - `MIT/severity_level_2pow5/`: retained grouped severity-level analysis. Its
   five positive severity levels are the five observations whose 32 subsets are
   enumerated for each pathway pair.
-- `MIT/compound_harm_criticality/`: retained incident-level analysis, including
-  restricted-sample comparisons, four priority scenarios, baseline audits,
-  validation checks, tests, figures, and the revised substantive findings.
 - `requirements.txt`: minimal Streamlit runtime dependencies.
 
 ## Run the Streamlit app
@@ -43,7 +37,12 @@ py -m streamlit run app.py
 
 ## Regenerate the AIH pre-analysis
 
+Install the base dependencies and the additional plotting and Excel
+dependencies before regenerating output.
+
 ```powershell
+py -m pip install -r requirements.txt
+py -m pip install matplotlib openpyxl
 py MIT\analyze_mit_ai_incidents.py --input MIT\input.csv
 py MIT\generate_mit_lorenz_figures.py
 ```
@@ -57,37 +56,6 @@ py MIT\severity_level_2pow5\scripts\compute_mit_pairwise_zonoid_2pow5.py `
 
 See `MIT/severity_level_2pow5/README.md` for the grouped-observation
 construction and concentration-index definitions.
-
-## Regenerate the compound-harm analysis
-
-Install its additional dependencies and run the analyses in sequence:
-
-```powershell
-py -m pip install -r MIT\compound_harm_criticality\requirements.txt
-
-py MIT\compound_harm_criticality\scripts\analyze_compound_harms.py `
-  --input MIT\input.csv
-
-py MIT\compound_harm_criticality\scripts\analyze_priority_scenarios.py
-
-py MIT\compound_harm_criticality\scripts\compare_worst_harm_baselines.py `
-  --input MIT\input.csv
-
-py MIT\compound_harm_criticality\scripts\validate_people_affected.py `
-  --input MIT\input.csv
-
-py MIT\compound_harm_criticality\scripts\run_zero_mapping_sensitivity.py `
-  --input MIT\input.csv
-```
-
-Run the tests with:
-
-```powershell
-py -m unittest discover -s MIT\compound_harm_criticality\tests -v
-```
-
-The publication-facing interpretation is in
-`MIT/compound_harm_criticality/REVISED_SUBSTANTIVE_RESULTS.md`.
 
 ## Streamlit Cloud
 

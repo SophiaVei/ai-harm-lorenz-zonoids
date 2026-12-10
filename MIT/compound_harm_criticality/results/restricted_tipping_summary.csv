@@ -1,4 +1,0 @@
-sample,distinct_incomparable_profile_pairs,represented_incomparable_incident_pairs,represented_pairs_with_40_to_50pct_less_supported_share,share_near_even_weighted_by_incident_pairs,represented_pairs_exactly_50_50,share_exactly_50_50_weighted_by_incident_pairs,share_exactly_50_50_unweighted_profile_pairs
-All complete incidents,956,83374,38035,0.4561973756806678,32468,0.38942596013145586,0.1108786610878661
-At least one Substantial harm (c3 >= 1),884,25984,9547,0.36741841133004927,8360,0.3217364532019704,0.11312217194570136
-At least one Severe harm (c4 >= 1),403,2624,769,0.2930640243902439,642,0.24466463414634146,0.1141439205955335

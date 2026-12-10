@@ -1,2 +1,0 @@
-status,reason,required_columns,important_note
-not run,No verified AIID incident report-count file was supplied.,"incident_id, report_count",MIT Number of occurrences is not a media-attention count.

@@ -1,7 +1,0 @@
-scenario_a,scenario_b,robust_a,robust_b,intersection,union,jaccard
-Uniform increments,Breadth-oriented,61,85,58,88,0.6590909090909091
-Uniform increments,Severity gradient,61,75,52,84,0.6190476190476191
-Uniform increments,Catastrophic-oriented,61,57,52,66,0.7878787878787878
-Breadth-oriented,Severity gradient,85,75,49,111,0.44144144144144143
-Breadth-oriented,Catastrophic-oriented,85,57,49,93,0.5268817204301075
-Severity gradient,Catastrophic-oriented,75,57,55,77,0.7142857142857143
