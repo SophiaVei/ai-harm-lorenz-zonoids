@@ -1,0 +1,6 @@
+item,value,detail
+raw_rows,1498,Rows in the supplied export
+unique_incidents,1497,Unique incident_id after deduplication
+duplicate_rows_removed,1,Duplicate incident_id values: [1378]
+complete_case_incidents,1493,All ten worse-of-Direct/Indirect ratings are in 1..5
+excluded_from_primary,4,Listed in excluded_incidents.csv

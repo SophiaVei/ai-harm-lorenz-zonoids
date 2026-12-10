@@ -1,0 +1,14 @@
+measure,value,note
+analysis_incidents,1493.0,Complete cases used in the incident-level analysis.
+nominal_top_decile_size,150.0,"Cutoff ties are retained, so selected sets can be larger."
+mit_export_direct_only_cutoff,4.0,MIT export field: Highest Severity Score (in any single category).
+mit_export_direct_only_selected_with_ties,161.0,Incidents with exported Direct-only highest severity at least 4.
+constructed_direct_indirect_cutoff,4.0,Maximum of the ten worse-of-Direct/Indirect harm ratings.
+constructed_direct_indirect_selected_with_ties,167.0,Incidents with constructed worse-of-Direct/Indirect maximum at least 4.
+selected_by_both_baselines,161.0,Intersection of the two level-4-plus sets.
+constructed_only,6.0,Added only because an Indirect rating raises the constructed maximum.
+mit_direct_only_only,0.0,Should be zero because the construction takes the worse of Direct/Indirect.
+cross_priority_robust_core,49.0,Top-decile acceptability at least 0.90 in all four priority scenarios.
+robust_core_inside_mit_direct_only_set,49.0,Robust-core incidents also selected by MIT's Direct-only field.
+robust_core_inside_constructed_set,49.0,Robust-core incidents also selected by the constructed baseline.
+baseline_set_jaccard,0.9640718562874252,Intersection divided by union of the two selected sets.

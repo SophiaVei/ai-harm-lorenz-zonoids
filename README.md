@@ -1,33 +1,38 @@
-﻿# MIT Zonoid / AIH Pre-analysis
+# MIT Zonoid and Compound-Harm Analysis
 
-Standalone MIT AI Incident Tracker analysis repository.
+Standalone analysis of the MIT AI Incident Tracker export dated 10 June 2026.
+The repository contains three connected, reproducible components:
 
-This repo contains the MIT Streamlit app, aggregate ordinal AIH pre-analysis outputs, and the final raw-data pairwise Lorenz zonoid outputs. It does not include AIAAIC analysis pages, sensitivity tabs, unrelated notebooks, or the full raw MIT export in the visible app or committed files.
+1. an ordinal AIH pre-analysis used by the first Streamlit tab;
+2. the accepted severity-level `2^5` pairwise Lorenz-zonoid analysis; and
+3. the incident-level compound-harm criticality analysis.
+
+The superseded raw-observation pairwise-zonoid branch has been removed.
 
 ## Data visibility
 
-The Streamlit app shows only aggregate tables used for the AIH calculation:
+The Streamlit app exposes aggregate inputs and results only. It does not show
+the full MIT export. To regenerate analyses locally, place the export at
+`MIT/input.csv`; this path is ignored by Git.
 
-- `(pathway, harm category, rating, frequency)` frequency tables
-- AIH scores by pathway and harm category
-- ordered Lorenz-curve points: `rating`, `freq`, `p_k`, `F_k`, and `normalized_rank`
+The compound-harm result files contain only the incident fields required for
+the calculations and audit, not the complete raw descriptions and source text.
 
-The full MIT export and incident-level long table are intentionally not committed to the repository. To regenerate the analysis, place the MIT export locally as `MIT/input.csv` and run the scripts below. This local input file is ignored by Git.
+## Repository structure
 
-## Contents
-
-- `app.py`: Streamlit dashboard for the MIT ordinal AIH results.
-- `MIT/analyze_mit_ai_incidents.py`: preprocesses a local MIT export and computes ordinal AIH by harm category and pathway.
-- `MIT/generate_mit_lorenz_figures.py`: creates publication figures for the MIT AIH Lorenz-type curves.
-- `MIT/create_final_raw_pairwise_zonoid_outputs.py`: creates the final raw-data pairwise Lorenz zonoid tables and plots.
-- `MIT/results/mit_raw_pairwise_zonoid_final_tables.xlsx`: final Excel workbook with Table-1-style sheets for Direct--Indirect, Direct--Inferred, and Indirect--Inferred; raw pair frequency sheets; exact projected boundary vertices; and a summary sheet.
-- `MIT/results/plots/raw_pairwise/mit_raw_pairwise_zonoid_final_boundary_panels.pdf`: final publication-quality pooled three-panel pairwise zonoid figure.
-- `MIT/results/plots/raw_pairwise/mit_raw_pairwise_zonoid_final_boundary_panels.png`: PNG copy of the same figure.
-- `MIT/results/plots/raw_pairwise/mit_raw_pairwise_zonoid_final_boundary_vertices.csv`: exact 2D projected zonoid boundary vertices used in the figure.
-- `MIT/results/plots/raw_pairwise/mit_raw_pairwise_zonoid_final_summary.csv`: numeric summary for the three raw pathway-pair datasets.
-- `MIT/results/`: aggregate MIT frequency tables, AIH scores, curve points, and final raw zonoid workbook.
-- `figures/`: generated AIH Lorenz-curve PDF/PNG figures.
-- `requirements.txt`: minimal Streamlit Cloud runtime dependencies.
+- `app.py`: Streamlit dashboard for ordinal AIH and pairwise `2^5` zonoids.
+- `MIT/analyze_mit_ai_incidents.py`: creates aggregate AIH frequencies, scores,
+  and ordered curve points.
+- `MIT/generate_mit_lorenz_figures.py`: creates publication AIH figures from
+  the aggregate results.
+- `MIT/results/`: aggregate AIH inputs and results used by the app.
+- `MIT/severity_level_2pow5/`: retained grouped severity-level analysis. Its
+  five positive severity levels are the five observations whose 32 subsets are
+  enumerated for each pathway pair.
+- `MIT/compound_harm_criticality/`: retained incident-level analysis, including
+  restricted-sample comparisons, four priority scenarios, baseline audits,
+  validation checks, tests, figures, and the revised substantive findings.
+- `requirements.txt`: minimal Streamlit runtime dependencies.
 
 ## Run the Streamlit app
 
@@ -36,24 +41,56 @@ py -m pip install -r requirements.txt
 py -m streamlit run app.py
 ```
 
-## Regenerate outputs
-
-For local regeneration, install `matplotlib` and `openpyxl` as well because the figure and workbook scripts use them:
+## Regenerate the AIH pre-analysis
 
 ```powershell
-py -m pip install matplotlib openpyxl
 py MIT\analyze_mit_ai_incidents.py --input MIT\input.csv
 py MIT\generate_mit_lorenz_figures.py
-py MIT\create_final_raw_pairwise_zonoid_outputs.py
 ```
 
-## Zonoid interpretation
+## Regenerate the severity-level 2^5 analysis
 
-The final zonoid outputs use the original MIT severity columns as quantitative raw observations. For each pathway pair, one raw bivariate observation is formed per incident-harm cell, for example `(Direct severity, Indirect severity)`. Cells where both pathway ratings are 0 are excluded because they represent absence of severity in both dimensions. The three pairwise datasets are therefore Direct--Indirect, Direct--Inferred, and Indirect--Inferred.
+```powershell
+py MIT\severity_level_2pow5\scripts\compute_mit_pairwise_zonoid_2pow5.py `
+  --input MIT\input.csv
+```
 
-The paper's toy Table 1 has `n=5` because the toy dataset contains five bivariate observations. MIT does not have `n=5`: after excluding `(0,0)` cells, the pooled MIT raw pairwise datasets have thousands of observations. The final workbook therefore gives a compact Table-1-style representation by collapsing identical raw pairs, such as `(1,1)` or `(2,3)`, into frequency-weighted groups. The figure is the exact two-dimensional projected zonoid boundary from those same frequency-weighted raw pair generators. No harm-category `2^10` construction is used.
+See `MIT/severity_level_2pow5/README.md` for the grouped-observation
+construction and concentration-index definitions.
 
-## Streamlit Cloud note
+## Regenerate the compound-harm analysis
 
-Streamlit Community Cloud chooses the Python version from the app's Advanced settings, not from `runtime.txt`. If dependency installation still selects Python 3.14 and fails, delete/redeploy the app or open Manage app -> Settings and select Python 3.11 or 3.12 in Advanced settings.
+Install its additional dependencies and run the analyses in sequence:
 
+```powershell
+py -m pip install -r MIT\compound_harm_criticality\requirements.txt
+
+py MIT\compound_harm_criticality\scripts\analyze_compound_harms.py `
+  --input MIT\input.csv
+
+py MIT\compound_harm_criticality\scripts\analyze_priority_scenarios.py
+
+py MIT\compound_harm_criticality\scripts\compare_worst_harm_baselines.py `
+  --input MIT\input.csv
+
+py MIT\compound_harm_criticality\scripts\validate_people_affected.py `
+  --input MIT\input.csv
+
+py MIT\compound_harm_criticality\scripts\run_zero_mapping_sensitivity.py `
+  --input MIT\input.csv
+```
+
+Run the tests with:
+
+```powershell
+py -m unittest discover -s MIT\compound_harm_criticality\tests -v
+```
+
+The publication-facing interpretation is in
+`MIT/compound_harm_criticality/REVISED_SUBSTANTIVE_RESULTS.md`.
+
+## Streamlit Cloud
+
+Streamlit Community Cloud selects the Python version from the app's Advanced
+settings. Use Python 3.11 or 3.12 if a newer runtime cannot install the pinned
+dependencies.

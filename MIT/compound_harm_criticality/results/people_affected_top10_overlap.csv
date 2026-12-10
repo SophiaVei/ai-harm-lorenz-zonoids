@@ -1,0 +1,6 @@
+severity_measure,people_proxy_top_count_with_ties,severity_top_count_with_ties,intersection,jaccard
+worst_harm_rating,193,167,81,0.2903225806451613
+severe_harm_types_c4,193,167,81,0.2903225806451613
+topsis_equal_weight,193,157,64,0.22377622377622378
+cumulative_threshold_burden,193,152,56,0.19377162629757785
+top_10pct_acceptability,193,152,56,0.19377162629757785

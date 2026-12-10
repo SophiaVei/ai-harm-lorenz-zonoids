@@ -1,0 +1,44 @@
+{
+  "constructed_worst_harm_set": 167.0,
+  "robust_in_every_priority_scenario": 49.0,
+  "robust_in_at_least_one_priority_scenario": 113.0,
+  "cross_scenario_intersection_over_union": 0.4336283185840708,
+  "common_robust_inside_constructed_worst_set": 49.0,
+  "common_robust_outside_constructed_worst_set": 0.0,
+  "constructed_worst_not_common_robust": 118.0,
+  "uniform_robust_outside_constructed_worst": 9.0,
+  "robust_count__Uniform increments": 61.0,
+  "uniform_additions_remaining_robust__Uniform increments": 9.0,
+  "robust_count__Breadth-oriented": 85.0,
+  "uniform_additions_remaining_robust__Breadth-oriented": 9.0,
+  "robust_count__Severity gradient": 75.0,
+  "uniform_additions_remaining_robust__Severity gradient": 0.0,
+  "robust_count__Catastrophic-oriented": 57.0,
+  "uniform_additions_remaining_robust__Catastrophic-oriented": 0.0,
+  "scenario_expected_weights": {
+    "Uniform increments": [
+      0.25,
+      0.25,
+      0.25,
+      0.25
+    ],
+    "Breadth-oriented": [
+      0.5,
+      0.2,
+      0.15,
+      0.15
+    ],
+    "Severity gradient": [
+      0.1,
+      0.2,
+      0.3,
+      0.4
+    ],
+    "Catastrophic-oriented": [
+      0.1,
+      0.1,
+      0.2,
+      0.6
+    ]
+  }
+}

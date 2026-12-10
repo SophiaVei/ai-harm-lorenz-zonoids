@@ -1,0 +1,5 @@
+incident_id,issue,affected_harm_types,main_analysis_action,sensitivity_action
+1204,worse-of-Direct/Indirect rating outside 1..5,Infrastructure; Property; Financial; Environmental; Differential Treatment; Civil Rights; Democracy; Privacy,excluded,0 mapped to 1
+1311,worse-of-Direct/Indirect rating outside 1..5,Infrastructure; Property; Environmental; Malicious Content; Democracy; Privacy,excluded,0 mapped to 1
+1396,worse-of-Direct/Indirect rating outside 1..5,Infrastructure; Environmental; Malicious Content; Differential Treatment; Civil Rights; Democracy; Privacy,excluded,0 mapped to 1
+1432,worse-of-Direct/Indirect rating outside 1..5,Infrastructure; Property; Financial; Environmental,excluded,0 mapped to 1

@@ -1,0 +1,7 @@
+method_a,method_b,selected_a,selected_b,intersection,jaccard
+Worst harm,Severe-count (c4),167,167,167,1.0
+Worst harm,Cumulative threshold burden,167,152,103,0.47685185185185186
+Worst harm,Equal-weight TOPSIS,167,157,128,0.6530612244897959
+Severe-count (c4),Cumulative threshold burden,167,152,103,0.47685185185185186
+Severe-count (c4),Equal-weight TOPSIS,167,157,128,0.6530612244897959
+Cumulative threshold burden,Equal-weight TOPSIS,152,157,132,0.7457627118644068
