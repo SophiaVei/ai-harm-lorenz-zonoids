@@ -1,82 +1,49 @@
-﻿# MIT severity-level pairwise Lorenz zonoid, 2^5 version
+# MIT severity-level Lorenz zonoids
 
-This folder is intentionally separate from the raw-observation zonoid outputs.
+## Input and subset coordinates
 
-Here, `n = 5` because the five severity levels `1, 2, 3, 4, 5` are treated as the five grouped observations. For each harm category, the script first creates the requested frequency table:
+For each harm category, the analysis builds a frequency table with five rows
+for severity levels 1–5 and three columns for Direct, Indirect, and Inferred.
+The pairwise zonoids use two columns at a time. For example, the
+Direct–Indirect pair treats the counts of Direct and Indirect ratings at level
+1 as one bivariate observation.
 
-`severity_level | direct | indirect | inferred`
+Each of the 32 subsets, including the empty set, defines a point with three
+coordinates:
 
-For each pathway pair, these severity-level frequencies define five bivariate grouped observations. For example, Direct vs Indirect uses:
+```text
+(subset size / 5, share of pathway A frequencies, share of pathway B frequencies)
+```
 
-`severity level 1 -> (Direct frequency at level 1, Indirect frequency at level 1)`
-
-The script then enumerates all `2^5 = 32` subsets, including the empty set. Each subset has coordinates:
-
-`(subset size / 5, pathway A frequency share, pathway B frequency share)`
-
-The six-panel plots show the univariate projections requested by the coauthors:
-
-- Direct vs Indirect: Direct frequency share
-- Direct vs Indirect: Indirect frequency share
-- Direct vs Inferred: Direct frequency share
-- Direct vs Inferred: Inferred frequency share
-- Indirect vs Inferred: Indirect frequency share
-- Indirect vs Inferred: Inferred frequency share
-
-## Outputs
-
-Frequency tables requested by the coauthors:
-
-- `results/mit_severity_level_frequency_by_harm_category.xlsx`
-- `results/mit_severity_level_frequency_by_harm_category.csv`
-
-Pooled across all harm categories:
-
-- `results/mit_pairwise_zonoid_2pow5_tables.xlsx`
-- `results/mit_pairwise_zonoid_2pow5_points.csv`
-- `results/mit_pairwise_zonoid_2pow5_univariate_points.csv`
-- `results/mit_pairwise_zonoid_2pow5_univariate_datasets.xlsx`
-- `results/mit_pairwise_zonoid_2pow5_summary.csv`
-- `results/plots/mit_pairwise_zonoid_2pow5_univariate_boundary_panels.pdf`
-- `results/plots/mit_pairwise_zonoid_2pow5_univariate_boundary_panels.png`
-
-Separately for each harm category:
-
-- `results/by_harm_category/mit_pairwise_zonoid_2pow5_by_harm_category_tables.xlsx`
-- `results/by_harm_category/mit_pairwise_zonoid_2pow5_by_harm_category_points.csv`
-- `results/by_harm_category/mit_pairwise_zonoid_2pow5_by_harm_category_univariate_points.csv`
-- `results/by_harm_category/mit_pairwise_zonoid_2pow5_by_harm_category_univariate_datasets.xlsx`
-- `results/by_harm_category/mit_pairwise_zonoid_2pow5_by_harm_category_summary.csv`
-- `results/by_harm_category/plots/*.pdf`
-- `results/by_harm_category/plots/*.png`
-
-Small example workbooks:
-
-- `results/by_harm_category/mit_pairwise_zonoid_2pow5_physical_example.xlsx`
-- `results/by_harm_category/mit_pairwise_zonoid_2pow5_privacy_example.xlsx`
-
-## Interpreting subset labels
-
-A label such as `{1}` is a singleton subset containing only severity level 1. A label such as `{1,3,4,5}` is a four-level subset containing severity levels 1, 3, 4, and 5. These labels appear because `2^5` means all possible subsets of the five severity-level observations. The plots label only singleton subsets as `s1`, `s2`, etc. to reduce visual clutter, but the Excel tables and CSV files include all subsets.
-
-This is not the same object as the fully raw observation-level zonoid, where `n` would be the number of raw incident-harm pathway pairs.
+Frequency shares use the total count for the corresponding pathway. A subset
+such as `{1,3,4,5}` includes four severity levels. The marginal plots display
+one pathway's frequency share against subset size divided by five. The pooled
+six-panel figure shows both margins of each of the three pathway pairs.
 
 ## Concentration indices
 
-The script also computes the empirical concentration indices requested from the paper formulas 4.1, 4.3, and 4.4. These are calculated on the severity-level frequency matrices used for the 2^5 construction. For each harm category, the main matrix has five rows for severity levels 1-5 and three columns for the Direct, Indirect, and Inferred pathway frequencies. Pairwise 5 x 2 matrices are included as supporting outputs because they correspond to the pairwise zonoid figures. Following the bounds added to the paper, formula 4.3 is used directly. Formula 4.4 is computed on column-normalized frequency shares, matching the Lorenz zonoid coordinates, and is normalized by the last upper bound in formula 4.6. Raw-count 4.4 values are retained only as audit columns in the full output.
+The [paper](https://arxiv.org/abs/2609.16004v1) reports the absolute distance-Gini
+(3.3), the relative distance-Gini (3.5), and the volume-Gini (3.6), normalized by
+the last upper bound in (3.8). For each harm category, the main comparison uses
+all three pathways. The normalized volume-Gini uses column-normalized pathway
+frequency shares. The output also includes indices for each pathway pair.
 
-Outputs:
+The output filenames, columns, and workbook tabs retain the draft equation
+numbers. Draft (4.1), (4.3), (4.4), and (4.6) correspond to preprint (3.3),
+(3.5), (3.6), and (3.8), respectively.
 
-- `results/mit_concentration_indices_4_1_4_3_4_4.xlsx`
-- `results/mit_concentration_indices_4_1_4_3_4_4.csv`
-- `results/plots/mit_concentration_indices_4_3_4_4_by_harm_category.pdf`
-- `results/plots/mit_concentration_indices_4_3_4_4_by_harm_category.png`
+## Outputs
 
-Workbook sheets:
+| Output | Files |
+| --- | --- |
+| Severity frequencies by harm category | [CSV](results/mit_severity_level_frequency_by_harm_category.csv) · [Workbook](results/mit_severity_level_frequency_by_harm_category.xlsx) |
+| Pooled zonoid points | [Points CSV](results/mit_pairwise_zonoid_2pow5_points.csv) · [Workbook](results/mit_pairwise_zonoid_2pow5_tables.xlsx) · [Marginal points](results/mit_pairwise_zonoid_2pow5_univariate_points.csv) · [Marginal workbook](results/mit_pairwise_zonoid_2pow5_univariate_datasets.xlsx) · [Plot PDF](results/plots/mit_pairwise_zonoid_2pow5_univariate_boundary_panels.pdf) |
+| Zonoid points by category | [Points CSV](results/by_harm_category/mit_pairwise_zonoid_2pow5_by_harm_category_points.csv) · [Workbook](results/by_harm_category/mit_pairwise_zonoid_2pow5_by_harm_category_tables.xlsx) · [Marginal points](results/by_harm_category/mit_pairwise_zonoid_2pow5_by_harm_category_univariate_points.csv) · [Marginal workbook](results/by_harm_category/mit_pairwise_zonoid_2pow5_by_harm_category_univariate_datasets.xlsx) · [Plots](results/by_harm_category/plots) |
+| Worked examples | [Physical](results/by_harm_category/mit_pairwise_zonoid_2pow5_physical_example.xlsx) · [Privacy](results/by_harm_category/mit_pairwise_zonoid_2pow5_privacy_example.xlsx) |
+| Concentration indices | [CSV](results/mit_concentration_indices_4_1_4_3_4_4.csv) · [Workbook](results/mit_concentration_indices_4_1_4_3_4_4.xlsx) · [Plot PDF](results/plots/mit_concentration_indices_4_3_4_4_by_harm_category.pdf) |
 
-- `all_indices`: all pooled, by-category, pairwise, and three-pathway calculations.
-- `three_pathway`: the 5 x 3 Direct-Indirect-Inferred calculations.
-- `ranked_three_pathway`: harm categories ranked by formula 4.3.
-- `recommended_4_3_4_4`: compact table with formula 4.3, normalized formula 4.4 on frequency shares, the 4.6 bound used for correction, and formula 4.1 as the absolute comparison.
-- `pairwise`: the 5 x 2 pairwise calculations.
-
+In the concentration workbook, start with `recommended_4_3_4_4` for the
+three-pathway comparison by harm category. The `three_pathway` and
+`ranked_three_pathway` sheets show the full three-pathway calculations.
+The `pairwise` sheet covers two-pathway comparisons and `all_indices` includes
+pooled and per-category calculations.
